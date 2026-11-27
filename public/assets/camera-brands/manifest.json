@@ -1,0 +1,981 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-11-27T15:23:54.682Z",
+  "preservedExisting": [
+    "public/brands/google.png (256x256 RGBA)",
+    "public/brands/sony.png (512x90 RGBA)",
+    "public/brands/apple.svg",
+    "public/brands/fujifilm.svg",
+    "public/brands/leica.svg",
+    "public/brands/nikon.svg",
+    "public/brands/samsung.svg",
+    "public/brands/generic.svg"
+  ],
+  "brands": [
+    {
+      "id": "apple",
+      "name": "Apple iPhone",
+      "category": "smartphone",
+      "filename": "smartphones/apple.png",
+      "publicPath": "/assets/camera-brands/smartphones/apple.png",
+      "sourceUrl": "https://cdn.simpleicons.org/apple",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 46839,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Apple",
+        "iPhone"
+      ]
+    },
+    {
+      "id": "asus",
+      "name": "ASUS",
+      "category": "smartphone",
+      "filename": "smartphones/asus.png",
+      "publicPath": "/assets/camera-brands/smartphones/asus.png",
+      "sourceUrl": "https://cdn.simpleicons.org/asus",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 41951,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "ASUS",
+        "Asus",
+        "Zenfone",
+        "ROG Phone"
+      ]
+    },
+    {
+      "id": "google-pixel",
+      "name": "Google Pixel",
+      "category": "smartphone",
+      "filename": "smartphones/google-pixel.png",
+      "publicPath": "/assets/camera-brands/smartphones/google-pixel.png",
+      "sourceUrl": "https://cdn.simpleicons.org/google",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 72325,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Google",
+        "Google Pixel",
+        "Pixel"
+      ]
+    },
+    {
+      "id": "honor",
+      "name": "Honor",
+      "category": "smartphone",
+      "filename": "smartphones/honor.png",
+      "publicPath": "/assets/camera-brands/smartphones/honor.png",
+      "sourceUrl": "https://cdn.simpleicons.org/honor",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 52989,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "HONOR",
+        "Honor"
+      ]
+    },
+    {
+      "id": "htc",
+      "name": "HTC",
+      "category": "smartphone",
+      "filename": "smartphones/htc.png",
+      "publicPath": "/assets/camera-brands/smartphones/htc.png",
+      "sourceUrl": "https://cdn.simpleicons.org/htc",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 40389,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "HTC"
+      ]
+    },
+    {
+      "id": "huawei",
+      "name": "Huawei",
+      "category": "smartphone",
+      "filename": "smartphones/huawei.png",
+      "publicPath": "/assets/camera-brands/smartphones/huawei.png",
+      "sourceUrl": "https://cdn.simpleicons.org/huawei",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 98540,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Huawei",
+        "HUAWEI"
+      ]
+    },
+    {
+      "id": "infinix",
+      "name": "Infinix",
+      "category": "smartphone",
+      "filename": "smartphones/infinix.png",
+      "publicPath": "/assets/camera-brands/smartphones/infinix.png",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Infinix_logo.svg",
+      "sourceName": "Wikimedia Commons",
+      "license": "Trademark / Public Domain (Wikimedia Commons)",
+      "width": 2048,
+      "height": 446,
+      "bytes": 32465,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Infinix",
+        "INFINIX"
+      ]
+    },
+    {
+      "id": "iqoo",
+      "name": "iQOO",
+      "category": "smartphone",
+      "filename": "smartphones/iqoo.png",
+      "publicPath": "/assets/camera-brands/smartphones/iqoo.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/aa/IQOO_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 484,
+      "bytes": 34205,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "iQOO",
+        "IQOO"
+      ]
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "category": "smartphone",
+      "filename": "smartphones/lava.png",
+      "publicPath": "/assets/camera-brands/smartphones/lava.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/63/Lava_International.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 372,
+      "bytes": 29855,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "LAVA",
+        "Lava"
+      ]
+    },
+    {
+      "id": "lenovo",
+      "name": "Lenovo",
+      "category": "smartphone",
+      "filename": "smartphones/lenovo.png",
+      "publicPath": "/assets/camera-brands/smartphones/lenovo.png",
+      "sourceUrl": "https://cdn.simpleicons.org/lenovo",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 50238,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Lenovo",
+        "LENOVO"
+      ]
+    },
+    {
+      "id": "micromax",
+      "name": "Micromax",
+      "category": "smartphone",
+      "filename": "smartphones/micromax.png",
+      "publicPath": "/assets/camera-brands/smartphones/micromax.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Micromax_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 407,
+      "bytes": 59678,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Micromax"
+      ]
+    },
+    {
+      "id": "motorola",
+      "name": "Motorola",
+      "category": "smartphone",
+      "filename": "smartphones/motorola.png",
+      "publicPath": "/assets/camera-brands/smartphones/motorola.png",
+      "sourceUrl": "https://cdn.simpleicons.org/motorola",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 99162,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Motorola",
+        "moto"
+      ]
+    },
+    {
+      "id": "nokia",
+      "name": "Nokia",
+      "category": "smartphone",
+      "filename": "smartphones/nokia.png",
+      "publicPath": "/assets/camera-brands/smartphones/nokia.png",
+      "sourceUrl": "https://cdn.simpleicons.org/nokia",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 55749,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Nokia",
+        "HMD Global"
+      ]
+    },
+    {
+      "id": "nothing",
+      "name": "Nothing",
+      "category": "smartphone",
+      "filename": "smartphones/nothing.png",
+      "publicPath": "/assets/camera-brands/smartphones/nothing.png",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nothing_logo.svg",
+      "sourceName": "Wikimedia Commons",
+      "license": "Trademark / Public Domain (Wikimedia Commons)",
+      "width": 2048,
+      "height": 486,
+      "bytes": 42959,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Nothing",
+        "NOTHING"
+      ]
+    },
+    {
+      "id": "oneplus",
+      "name": "OnePlus",
+      "category": "smartphone",
+      "filename": "smartphones/oneplus.png",
+      "publicPath": "/assets/camera-brands/smartphones/oneplus.png",
+      "sourceUrl": "https://cdn.simpleicons.org/oneplus",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 40707,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "OnePlus",
+        "ONEPLUS"
+      ]
+    },
+    {
+      "id": "oppo",
+      "name": "OPPO",
+      "category": "smartphone",
+      "filename": "smartphones/oppo.png",
+      "publicPath": "/assets/camera-brands/smartphones/oppo.png",
+      "sourceUrl": "https://cdn.simpleicons.org/oppo",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 57009,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "OPPO",
+        "Oppo"
+      ]
+    },
+    {
+      "id": "poco",
+      "name": "POCO",
+      "category": "smartphone",
+      "filename": "smartphones/poco.png",
+      "publicPath": "/assets/camera-brands/smartphones/poco.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/78/Poco_Smartphone_Company_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 1360,
+      "bytes": 37800,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "POCO",
+        "Poco"
+      ]
+    },
+    {
+      "id": "realme",
+      "name": "Realme",
+      "category": "smartphone",
+      "filename": "smartphones/realme.png",
+      "publicPath": "/assets/camera-brands/smartphones/realme.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Realme-realme-_logo_box-RGB-01.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 854,
+      "bytes": 34922,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "realme",
+        "Realme"
+      ]
+    },
+    {
+      "id": "redmi",
+      "name": "Redmi",
+      "category": "smartphone",
+      "filename": "smartphones/redmi.png",
+      "publicPath": "/assets/camera-brands/smartphones/redmi.png",
+      "sourceUrl": "https://cdn.simpleicons.org/xiaomi",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 70937,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Redmi",
+        "REDMI"
+      ]
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung Galaxy",
+      "category": "smartphone",
+      "filename": "smartphones/samsung.png",
+      "publicPath": "/assets/camera-brands/smartphones/samsung.png",
+      "sourceUrl": "https://cdn.simpleicons.org/samsung",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 66447,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Samsung",
+        "Samsung Electronics",
+        "Galaxy",
+        "SM-"
+      ]
+    },
+    {
+      "id": "sony-xperia",
+      "name": "Sony Xperia",
+      "category": "smartphone",
+      "filename": "smartphones/sony-xperia.png",
+      "publicPath": "/assets/camera-brands/smartphones/sony-xperia.png",
+      "sourceUrl": "https://cdn.simpleicons.org/sony",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 54382,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Sony Xperia",
+        "Xperia"
+      ]
+    },
+    {
+      "id": "tecno",
+      "name": "Tecno",
+      "category": "smartphone",
+      "filename": "smartphones/tecno.png",
+      "publicPath": "/assets/camera-brands/smartphones/tecno.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Tecno_Mobile_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 412,
+      "bytes": 26044,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "TECNO",
+        "Tecno"
+      ]
+    },
+    {
+      "id": "vivo",
+      "name": "Vivo",
+      "category": "smartphone",
+      "filename": "smartphones/vivo.png",
+      "publicPath": "/assets/camera-brands/smartphones/vivo.png",
+      "sourceUrl": "https://cdn.simpleicons.org/vivo",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 52017,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "vivo",
+        "Vivo"
+      ]
+    },
+    {
+      "id": "xiaomi",
+      "name": "Xiaomi",
+      "category": "smartphone",
+      "filename": "smartphones/xiaomi.png",
+      "publicPath": "/assets/camera-brands/smartphones/xiaomi.png",
+      "sourceUrl": "https://cdn.simpleicons.org/xiaomi",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 70937,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Xiaomi",
+        "Mi"
+      ]
+    },
+    {
+      "id": "blackmagic-design",
+      "name": "Blackmagic Design",
+      "category": "camera",
+      "filename": "cameras/blackmagic-design.png",
+      "publicPath": "/assets/camera-brands/cameras/blackmagic-design.png",
+      "sourceUrl": "https://cdn.simpleicons.org/blackmagicdesign",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 63987,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Blackmagic Design",
+        "BMPCC"
+      ]
+    },
+    {
+      "id": "canon",
+      "name": "Canon",
+      "category": "camera",
+      "filename": "cameras/canon.png",
+      "publicPath": "/assets/camera-brands/cameras/canon.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Canon_wordmark.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 428,
+      "bytes": 43822,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Canon",
+        "Canon Inc."
+      ]
+    },
+    {
+      "id": "dji",
+      "name": "DJI",
+      "category": "camera",
+      "filename": "cameras/dji.png",
+      "publicPath": "/assets/camera-brands/cameras/dji.png",
+      "sourceUrl": "https://cdn.simpleicons.org/dji",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 51508,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "DJI",
+        "Hasselblad L1D",
+        "Mavic",
+        "Osmo"
+      ]
+    },
+    {
+      "id": "fujifilm",
+      "name": "Fujifilm",
+      "category": "camera",
+      "filename": "cameras/fujifilm.png",
+      "publicPath": "/assets/camera-brands/cameras/fujifilm.png",
+      "sourceUrl": "https://cdn.simpleicons.org/fujifilm",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 61669,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "FUJIFILM",
+        "Fujifilm",
+        "Fuji",
+        "X-T",
+        "X-Pro",
+        "GFX"
+      ]
+    },
+    {
+      "id": "gopro",
+      "name": "GoPro",
+      "category": "camera",
+      "filename": "cameras/gopro.png",
+      "publicPath": "/assets/camera-brands/cameras/gopro.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/67/GoPro_logo_light.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 627,
+      "bytes": 28537,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "GoPro",
+        "HERO"
+      ]
+    },
+    {
+      "id": "hasselblad",
+      "name": "Hasselblad",
+      "category": "camera",
+      "filename": "cameras/hasselblad.png",
+      "publicPath": "/assets/camera-brands/cameras/hasselblad.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Hasselblad_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 194,
+      "bytes": 28729,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Hasselblad"
+      ]
+    },
+    {
+      "id": "insta360",
+      "name": "Insta360",
+      "category": "camera",
+      "filename": "cameras/insta360.png",
+      "publicPath": "/assets/camera-brands/cameras/insta360.png",
+      "sourceUrl": "https://cdn.simpleicons.org/insta360",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 93817,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Insta360",
+        "Arashi Vision"
+      ]
+    },
+    {
+      "id": "kodak",
+      "name": "Kodak",
+      "category": "camera",
+      "filename": "cameras/kodak.png",
+      "publicPath": "/assets/camera-brands/cameras/kodak.png",
+      "sourceUrl": "https://cdn.simpleicons.org/kodak",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 78110,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Kodak",
+        "EASTMAN KODAK"
+      ]
+    },
+    {
+      "id": "konica-minolta",
+      "name": "Konica Minolta",
+      "category": "camera",
+      "filename": "cameras/konica-minolta.png",
+      "publicPath": "/assets/camera-brands/cameras/konica-minolta.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Logo_Konica_Minolta.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 1188,
+      "bytes": 81101,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Konica Minolta",
+        "MINOLTA"
+      ]
+    },
+    {
+      "id": "laowa",
+      "name": "Laowa",
+      "category": "camera",
+      "filename": "cameras/laowa.png",
+      "publicPath": "/assets/camera-brands/cameras/laowa.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Laowa_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 516,
+      "bytes": 41253,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Laowa",
+        "Venus Optics"
+      ]
+    },
+    {
+      "id": "leica",
+      "name": "Leica",
+      "category": "camera",
+      "filename": "cameras/leica.png",
+      "publicPath": "/assets/camera-brands/cameras/leica.png",
+      "sourceUrl": "https://cdn.simpleicons.org/leica",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 104806,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Leica",
+        "Leica Camera AG"
+      ]
+    },
+    {
+      "id": "nikon",
+      "name": "Nikon",
+      "category": "camera",
+      "filename": "cameras/nikon.png",
+      "publicPath": "/assets/camera-brands/cameras/nikon.png",
+      "sourceUrl": "https://cdn.simpleicons.org/nikon",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 67318,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Nikon",
+        "NIKON CORPORATION"
+      ]
+    },
+    {
+      "id": "olympus",
+      "name": "Olympus",
+      "category": "camera",
+      "filename": "cameras/olympus.png",
+      "publicPath": "/assets/camera-brands/cameras/olympus.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Olympus_Corporation_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 384,
+      "bytes": 35852,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "OLYMPUS",
+        "Olympus Corporation"
+      ]
+    },
+    {
+      "id": "om-system",
+      "name": "OM System",
+      "category": "camera",
+      "filename": "cameras/om-system.png",
+      "publicPath": "/assets/camera-brands/cameras/om-system.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bd/OMDS_OM-System-Logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 121463,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "OM Digital Solutions",
+        "OM System",
+        "OM-1",
+        "OM-5"
+      ]
+    },
+    {
+      "id": "panasonic",
+      "name": "Panasonic Lumix",
+      "category": "camera",
+      "filename": "cameras/panasonic.png",
+      "publicPath": "/assets/camera-brands/cameras/panasonic.png",
+      "sourceUrl": "https://cdn.simpleicons.org/panasonic",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 52459,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Panasonic",
+        "Lumix",
+        "DC-",
+        "DMC-"
+      ]
+    },
+    {
+      "id": "pentax",
+      "name": "Pentax",
+      "category": "camera",
+      "filename": "cameras/pentax.png",
+      "publicPath": "/assets/camera-brands/cameras/pentax.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Pentax_LX_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 931,
+      "bytes": 33324,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "PENTAX",
+        "Pentax"
+      ]
+    },
+    {
+      "id": "polaroid",
+      "name": "Polaroid",
+      "category": "camera",
+      "filename": "cameras/polaroid.png",
+      "publicPath": "/assets/camera-brands/cameras/polaroid.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/63/Polaroid_Logo_2020.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 643,
+      "bytes": 41751,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Polaroid"
+      ]
+    },
+    {
+      "id": "red-digital-cinema",
+      "name": "RED Digital Cinema",
+      "category": "camera",
+      "filename": "cameras/red-digital-cinema.png",
+      "publicPath": "/assets/camera-brands/cameras/red-digital-cinema.png",
+      "sourceUrl": "https://cdn.simpleicons.org/red",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 63652,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "RED",
+        "RED Digital Cinema"
+      ]
+    },
+    {
+      "id": "ricoh",
+      "name": "Ricoh",
+      "category": "camera",
+      "filename": "cameras/ricoh.png",
+      "publicPath": "/assets/camera-brands/cameras/ricoh.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Ricoh_logo_2005.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 370,
+      "bytes": 30819,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "RICOH",
+        "Ricoh Imaging",
+        "GR III"
+      ]
+    },
+    {
+      "id": "sigma",
+      "name": "Sigma",
+      "category": "camera",
+      "filename": "cameras/sigma.png",
+      "publicPath": "/assets/camera-brands/cameras/sigma.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/97/Sigma_Logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 384,
+      "bytes": 39895,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "SIGMA",
+        "Sigma"
+      ]
+    },
+    {
+      "id": "sony",
+      "name": "Sony",
+      "category": "camera",
+      "filename": "cameras/sony.png",
+      "publicPath": "/assets/camera-brands/cameras/sony.png",
+      "sourceUrl": "https://cdn.simpleicons.org/sony",
+      "sourceName": "Simple Icons",
+      "license": "CC0-1.0 (Simple Icons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 54382,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Sony",
+        "Sony Corporation",
+        "ILCE-",
+        "DSC-",
+        "ZV-"
+      ]
+    },
+    {
+      "id": "tamron",
+      "name": "Tamron",
+      "category": "camera",
+      "filename": "cameras/tamron.png",
+      "publicPath": "/assets/camera-brands/cameras/tamron.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Tamron_Logo_2019.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 461,
+      "bytes": 31802,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "TAMRON",
+        "Tamron"
+      ]
+    },
+    {
+      "id": "tokina",
+      "name": "Tokina",
+      "category": "camera",
+      "filename": "cameras/tokina.png",
+      "publicPath": "/assets/camera-brands/cameras/tokina.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Tokina_Logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 307,
+      "bytes": 21860,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Tokina"
+      ]
+    },
+    {
+      "id": "yashica",
+      "name": "Yashica",
+      "category": "camera",
+      "filename": "cameras/yashica.png",
+      "publicPath": "/assets/camera-brands/cameras/yashica.png",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/df/YASHICA_LOGO.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public domain",
+      "width": 2048,
+      "height": 372,
+      "bytes": 39719,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "Yashica",
+        "YASHICA"
+      ]
+    },
+    {
+      "id": "zeiss",
+      "name": "ZEISS",
+      "category": "camera",
+      "filename": "cameras/zeiss.png",
+      "publicPath": "/assets/camera-brands/cameras/zeiss.png",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zeiss_logo.svg",
+      "sourceName": "Wikimedia Commons",
+      "license": "Public Domain / Trademark (Wikimedia Commons)",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 58652,
+      "transparent": true,
+      "verified": true,
+      "aliases": [
+        "ZEISS",
+        "Carl Zeiss"
+      ]
+    }
+  ],
+  "missing": [
+    {
+      "id": "samyang",
+      "name": "Samyang",
+      "category": "camera",
+      "reason": "No verified official SVG/high-res PNG available in Simple Icons or Wikimedia Commons; falls back to generic-camera.png.",
+      "aliases": [
+        "Samyang",
+        "Rokinon"
+      ]
+    }
+  ],
+  "genericFallback": {
+    "filename": "generic-camera.png",
+    "publicPath": "/assets/camera-brands/generic-camera.png",
+    "width": 1200,
+    "height": 1200,
+    "transparent": true,
+    "license": "MIT (EXIFLY / Lucide)"
+  }
+}
