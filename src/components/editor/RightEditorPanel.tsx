@@ -22,6 +22,7 @@ import {
   Sliders,
   Sparkles,
   Stamp,
+  Type,
   User,
 } from 'lucide-react';
 import {
@@ -30,6 +31,11 @@ import {
   type CameraBrandId,
 } from '../../data/brands/cameraBrands';
 import { getMetadataFieldValue } from '../../services/exif/exifService';
+import {
+  TEXT_FONT_MAP,
+  TEXT_STUDIO_FONTS,
+  type TextFontCategory,
+} from '../../data/fonts/textStudioFonts';
 import type {
   AspectRatioPreset,
   EditorState,
@@ -39,6 +45,7 @@ import type {
   MetadataFieldKey,
   MetadataTypographySettings,
   PhotoAdjustments,
+  TextLayer,
   WatermarkSettings,
 } from '../../types';
 
@@ -49,6 +56,7 @@ export interface EditorPanelProps {
   onUpdatePhoto: (patch: Partial<PhotoAdjustments>) => void;
   onUpdateMetadata: (patch: Partial<MetadataTypographySettings>) => void;
   onUpdateWatermark: (patch: Partial<WatermarkSettings>) => void;
+  onUpdateTemplateTextLayers?: (layers: TextLayer[]) => void;
   onOpenWatermarkStudio: () => void;
 }
 
@@ -321,8 +329,8 @@ export const PhotoControlsPanel: React.FC<
  * 2. DETAILS CONTROLS (Identity, Camera, Lens, Exposure, Additional Info)
  * ========================================================================== */
 export const DetailsControlsPanel: React.FC<
-  Pick<EditorPanelProps, 'state' | 'exif' | 'onUpdateMetadata'>
-> = ({ state, exif, onUpdateMetadata }) => {
+  Pick<EditorPanelProps, 'state' | 'exif' | 'onUpdateMetadata' | 'onUpdateTemplateTextLayers'>
+> = ({ state, exif, onUpdateMetadata, onUpdateTemplateTextLayers }) => {
   const detectedBrand = detectCameraBrand(exif.cameraMake, exif.cameraModel);
 
   const toggleField = (key: MetadataFieldKey) => {
@@ -343,7 +351,10 @@ export const DetailsControlsPanel: React.FC<
     onUpdateMetadata({ fields: copy });
   };
 
-  const updateFieldCustomValue = (key: MetadataFieldKey, customValue: string) => {
+  const updateFieldCustomValue = (
+    key: MetadataFieldKey,
+    customValue: string | undefined
+  ) => {
     const next = state.metadata.fields.map((f) =>
       f.key === key ? { ...f, customValue } : f
     );
@@ -407,13 +418,33 @@ export const DetailsControlsPanel: React.FC<
         </div>
 
         {field.visible && (
-          <input
-            type="text"
-            value={field.customValue ?? ''}
-            onChange={(e) => updateFieldCustomValue(field.key, e.target.value)}
-            placeholder={exifVal ? `EXIF: ${exifVal}` : 'Unavailable'}
-            className="mt-1.5 w-full h-9 px-2.5 text-xs font-mono border border-[#E6E3DC] rounded-md bg-[#FAF9F6] focus:bg-white focus:outline-none focus:border-[#8C9C7B]"
-          />
+          <div className="mt-1.5 space-y-1">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-[#6E6E68]">
+                {field.customValue !== undefined
+                  ? 'Manual override'
+                  : exifVal
+                  ? 'Extracted from EXIF'
+                  : 'No EXIF data'}
+              </span>
+              {field.customValue !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => updateFieldCustomValue(field.key, undefined)}
+                  className="text-[#8C9C7B] hover:underline font-medium"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <input
+              type="text"
+              value={field.customValue ?? exifVal ?? ''}
+              onChange={(e) => updateFieldCustomValue(field.key, e.target.value)}
+              placeholder="Unavailable — enter custom value"
+              className="w-full h-9 px-2.5 text-xs font-mono border border-[#E6E3DC] rounded-md bg-[#FAF9F6] focus:bg-white focus:outline-none focus:border-[#8C9C7B]"
+            />
+          </div>
         )}
       </div>
     );
@@ -426,6 +457,335 @@ export const DetailsControlsPanel: React.FC<
           No EXIF camera metadata found. Missing fields show as Unavailable; enter custom values in any section below.
         </div>
       )}
+
+      {state.templateTextLayers &&
+        state.templateTextLayers.length > 0 &&
+        onUpdateTemplateTextLayers && (
+          <CollapsibleSection title="Template Typography" icon={Type} defaultOpen>
+            <div className="space-y-3">
+              {state.templateTextLayers.map((tl) => {
+                const fontDef = TEXT_FONT_MAP.get(tl.fontId);
+                const updateLayer = (patch: Partial<TextLayer>) => {
+                  onUpdateTemplateTextLayers(
+                    state.templateTextLayers!.map((item) =>
+                      item.id === tl.id ? { ...item, ...patch } : item
+                    )
+                  );
+                };
+                return (
+                  <div
+                    key={tl.id}
+                    className="p-2.5 rounded-md border border-[#E6E3DC] bg-[#FAF9F6] space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#202020]">
+                        {tl.name}
+                      </span>
+                      {tl.text && (
+                        <button
+                          type="button"
+                          onClick={() => updateLayer({ text: '' })}
+                          className="text-[11px] text-[#6E6E68] hover:text-[#202020] underline"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={tl.text}
+                      onChange={(e) => updateLayer({ text: e.target.value })}
+                      placeholder={`Enter ${tl.name.toLowerCase()}...`}
+                      className="w-full h-9 px-2.5 text-xs border border-[#E6E3DC] rounded bg-white"
+                    />
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] text-[#6E6E68] mb-0.5">
+                          Font
+                        </label>
+                        <select
+                          value={tl.fontId}
+                          onChange={(e) => {
+                            const nextDef = TEXT_FONT_MAP.get(e.target.value);
+                            updateLayer({
+                              fontId: e.target.value,
+                              fontWeight: nextDef?.weights[0] ?? 400,
+                              italic: nextDef?.hasItalic ? tl.italic : false,
+                            });
+                          }}
+                          className="w-full h-8 px-2 text-[11px] border border-[#E6E3DC] rounded bg-white text-[#202020]"
+                        >
+                          {(['calligraphy', 'serif', 'sans', 'mono'] as TextFontCategory[]).map(
+                            (cat) => (
+                              <optgroup key={cat} label={cat.toUpperCase()}>
+                                {TEXT_STUDIO_FONTS.filter((f) => f.category === cat).map((f) => (
+                                  <option key={f.id} value={f.id}>
+                                    {f.name}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )
+                          )}
+                        </select>
+                      </div>
+                      <div className="flex items-end gap-1.5">
+                        <input
+                          type="color"
+                          value={tl.color}
+                          onChange={(e) => updateLayer({ color: e.target.value })}
+                          aria-label={`${tl.name} color`}
+                          className="w-8 h-8 rounded border border-[#E6E3DC] bg-white p-0.5 cursor-pointer shrink-0"
+                        />
+                        <div className="grid grid-cols-3 gap-0.5 flex-1">
+                          {(['left', 'center', 'right'] as const).map((al) => (
+                            <button
+                              key={al}
+                              type="button"
+                              onClick={() => updateLayer({ alignment: al })}
+                              className={`h-8 rounded border text-[10px] uppercase ${
+                                tl.alignment === al
+                                  ? 'bg-[#252622] text-white border-[#252622]'
+                                  : 'bg-white text-[#202020] border-[#E6E3DC]'
+                              }`}
+                            >
+                              {al[0]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <div className="flex justify-between text-[10px] text-[#6E6E68]">
+                          <span>Size</span>
+                          <span className="font-mono">{tl.fontSize}px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={10}
+                          max={120}
+                          value={tl.fontSize}
+                          onChange={(e) => updateLayer({ fontSize: Number(e.target.value) })}
+                          className="w-full accent-[#8C9C7B]"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-[10px] text-[#6E6E68]">
+                          <span>Tracking</span>
+                          <span className="font-mono">{tl.letterSpacing}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-2}
+                          max={12}
+                          step={0.5}
+                          value={tl.letterSpacing}
+                          onChange={(e) =>
+                            updateLayer({ letterSpacing: Number(e.target.value) })
+                          }
+                          className="w-full accent-[#8C9C7B]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <div className="flex justify-between text-[10px] text-[#6E6E68]">
+                          <span>Pos X</span>
+                          <span className="font-mono">{Math.round(tl.x)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={4}
+                          max={96}
+                          value={tl.x}
+                          onChange={(e) => updateLayer({ x: Number(e.target.value) })}
+                          className="w-full accent-[#8C9C7B]"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-[10px] text-[#6E6E68]">
+                          <span>Pos Y</span>
+                          <span className="font-mono">{Math.round(tl.y)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={4}
+                          max={96}
+                          value={tl.y}
+                          onChange={(e) => updateLayer({ y: Number(e.target.value) })}
+                          className="w-full accent-[#8C9C7B]"
+                        />
+                      </div>
+                    </div>
+
+                    {fontDef?.hasItalic && (
+                      <label className="flex items-center justify-between text-[11px] text-[#6E6E68]">
+                        <span>Italic</span>
+                        <input
+                          type="checkbox"
+                          checked={tl.italic}
+                          onChange={(e) => updateLayer({ italic: e.target.checked })}
+                          className="accent-[#8C9C7B] w-3.5 h-3.5"
+                        />
+                      </label>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </CollapsibleSection>
+        )}
+
+      {state.frame.layout === 'quiet-kind-of-green' &&
+        !(state.templateTextLayers && state.templateTextLayers.length > 0) && (() => {
+        const eo = state.metadata.editorialOverlay ?? {
+          heading: 'A moment in stillness',
+          paragraph: 'Some moments deserve to be remembered.',
+          position: 'auto' as const,
+          alignment: 'left' as const,
+          headingSize: 48,
+          paragraphSize: 14,
+        };
+        const updateEditorialOverlay = (
+          patch: Partial<NonNullable<typeof state.metadata.editorialOverlay>>
+        ) => {
+          onUpdateMetadata({
+            editorialOverlay: { ...eo, ...patch },
+          });
+        };
+        return (
+          <CollapsibleSection title="Editorial Heading & Paragraph" icon={Type} defaultOpen>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-[#6E6E68]">Heading</label>
+                {eo.heading && (
+                  <button
+                    type="button"
+                    onClick={() => updateEditorialOverlay({ heading: '' })}
+                    className="text-[11px] text-[#6E6E68] hover:text-[#202020] underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={eo.heading}
+                onChange={(e) => updateEditorialOverlay({ heading: e.target.value })}
+                placeholder="A moment in stillness"
+                className="w-full h-9 px-3 text-sm border border-[#E6E3DC] rounded-md bg-white"
+              />
+              <div className="mt-2">
+                <div className="flex justify-between text-[11px] text-[#6E6E68] mb-1">
+                  <span>Heading Size</span>
+                  <span className="font-mono">{eo.headingSize}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={24}
+                  max={72}
+                  value={eo.headingSize}
+                  onChange={(e) =>
+                    updateEditorialOverlay({ headingSize: Number(e.target.value) })
+                  }
+                  className="w-full accent-[#8C9C7B]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-[#6E6E68]">Supporting Paragraph</label>
+                {eo.paragraph && (
+                  <button
+                    type="button"
+                    onClick={() => updateEditorialOverlay({ paragraph: '' })}
+                    className="text-[11px] text-[#6E6E68] hover:text-[#202020] underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <textarea
+                rows={2}
+                value={eo.paragraph}
+                onChange={(e) => updateEditorialOverlay({ paragraph: e.target.value })}
+                placeholder="Some moments deserve to be remembered."
+                className="w-full px-3 py-2 text-xs border border-[#E6E3DC] rounded-md bg-white resize-none"
+              />
+              <div className="mt-2">
+                <div className="flex justify-between text-[11px] text-[#6E6E68] mb-1">
+                  <span>Paragraph Size</span>
+                  <span className="font-mono">{eo.paragraphSize}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={11}
+                  max={26}
+                  value={eo.paragraphSize}
+                  onChange={(e) =>
+                    updateEditorialOverlay({ paragraphSize: Number(e.target.value) })
+                  }
+                  className="w-full accent-[#8C9C7B]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#6E6E68] mb-1.5">Position</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'auto', label: 'Auto' },
+                    { id: 'top-left', label: 'Top left' },
+                    { id: 'top-center', label: 'Top center' },
+                    { id: 'upper-right', label: 'Upper right' },
+                    { id: 'center', label: 'Center' },
+                    { id: 'lower-left', label: 'Lower left' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updateEditorialOverlay({ position: opt.id })}
+                    className={`h-8 px-2 rounded text-[11px] font-medium border transition-colors ${
+                      eo.position === opt.id
+                        ? 'bg-[#252622] text-white border-[#252622]'
+                        : 'bg-white text-[#202020] border-[#E6E3DC] hover:bg-[#FAF9F6]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#6E6E68] mb-1.5">Alignment</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['left', 'center', 'right'] as const).map((al) => (
+                  <button
+                    key={al}
+                    type="button"
+                    onClick={() => updateEditorialOverlay({ alignment: al })}
+                    className={`h-8 px-2 rounded text-xs font-medium capitalize border transition-colors ${
+                      eo.alignment === al
+                        ? 'bg-[#252622] text-white border-[#252622]'
+                        : 'bg-white text-[#202020] border-[#E6E3DC] hover:bg-[#FAF9F6]'
+                    }`}
+                  >
+                    {al}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </CollapsibleSection>
+        );
+      })()}
 
       <CollapsibleSection title="1. Identity" icon={User} defaultOpen>
         <label className="flex items-center justify-between min-h-[36px]">
@@ -463,6 +823,30 @@ export const DetailsControlsPanel: React.FC<
             className="w-full h-10 px-3 text-sm border border-[#E6E3DC] rounded-md bg-white"
           />
         </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-xs text-[#6E6E68] mb-1">Seal Monogram</label>
+            <input
+              type="text"
+              maxLength={4}
+              value={state.metadata.monogram ?? 'SM'}
+              onChange={(e) => onUpdateMetadata({ monogram: e.target.value })}
+              placeholder="SM"
+              className="w-full h-9 px-2.5 text-xs font-mono border border-[#E6E3DC] rounded-md bg-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#6E6E68] mb-1">Hanko Chop</label>
+            <input
+              type="text"
+              maxLength={4}
+              value={state.metadata.hankoText ?? '静印'}
+              onChange={(e) => onUpdateMetadata({ hankoText: e.target.value })}
+              placeholder="静印"
+              className="w-full h-9 px-2.5 text-xs border border-[#E6E3DC] rounded-md bg-white"
+            />
+          </div>
+        </div>
         <div>
           <label className="block text-xs text-[#6E6E68] mb-1">Location</label>
           <input
@@ -488,14 +872,50 @@ export const DetailsControlsPanel: React.FC<
 
       <CollapsibleSection title="3. Lens" icon={Aperture}>
         {renderFieldRow('lens')}
+        <div className="space-y-1">
+          <span className="block text-[11px] text-[#6E6E68]">Focal Length Mode</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                { id: 'physical', label: 'Physical (mm)' },
+                { id: 'equivalent35mm', label: '35mm Eq.' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onUpdateMetadata({ focalLengthMode: opt.id })}
+                className={`h-8 rounded border text-[11px] font-medium ${
+                  (state.metadata.focalLengthMode ?? 'physical') === opt.id
+                    ? 'bg-[#252622] text-white border-[#252622]'
+                    : 'bg-white text-[#202020] border-[#E6E3DC]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {renderFieldRow('focalLength')}
         {renderFieldRow('aperture')}
       </CollapsibleSection>
 
-      <CollapsibleSection title="4. Exposure" icon={Sliders}>
+      <CollapsibleSection title="4. Exposure & Film" icon={Sliders}>
         {renderFieldRow('shutterSpeed')}
         {renderFieldRow('iso')}
         {renderFieldRow('exposureCompensation')}
+        <div>
+          <label className="block text-xs text-[#6E6E68] mb-1">
+            Film Stock / Recipe
+          </label>
+          <input
+            type="text"
+            value={state.metadata.filmStock ?? ''}
+            onChange={(e) => onUpdateMetadata({ filmStock: e.target.value })}
+            placeholder="e.g. Portra 400, CLASSIC CHROME"
+            className="w-full h-9 px-2.5 text-xs font-mono border border-[#E6E3DC] rounded-md bg-white"
+          />
+        </div>
       </CollapsibleSection>
 
       <CollapsibleSection title="5. Additional Information" icon={Info}>
@@ -727,13 +1147,208 @@ export const StyleControlsPanel: React.FC<
                 onChange={(e) => {
                   const val = e.target.value;
                   if (/^#[0-9a-fA-F]{0,6}$/.test(val)) {
-                    onUpdateFrame({ backgroundColor: val });
+                    onUpdateFrame({ backgroundColor: val, matteSource: 'preset' });
                   }
                 }}
                 aria-label="Custom Background HEX"
                 placeholder="#FFFFFF"
                 className="flex-1 h-10 px-3 text-xs font-mono border border-[#E6E3DC] rounded-md bg-white"
               />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs text-[#202020]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(state.frame.darkModeSafeMatte)}
+                  onChange={(e) => onUpdateFrame({ darkModeSafeMatte: e.target.checked })}
+                  className="accent-[#8C9C7B] w-4 h-4"
+                />
+                <span>Dark-Mode Soft Matte (#EAEAEA)</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateFrame({
+                    matteSource:
+                      state.frame.matteSource === 'photo-muted' ? 'preset' : 'photo-muted',
+                  })
+                }
+                className={`px-2.5 py-1 rounded border text-[11px] font-medium ${
+                  state.frame.matteSource === 'photo-muted'
+                    ? 'bg-[#252622] text-white border-[#252622]'
+                    : 'bg-white text-[#202020] border-[#E6E3DC]'
+                }`}
+              >
+                {state.frame.matteSource === 'photo-muted' ? 'Photo Matte On' : 'Sample Photo Matte'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {state.frame.layout === 'quartz-94-imprint' && (
+          <div className="pt-2 border-t border-[#E6E3DC] space-y-2">
+            <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68]">
+              Quartz LED Date Mode
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  { hex: '#FFB43C', label: 'Amber' },
+                  { hex: '#FF4230', label: 'Red' },
+                  { hex: '#F0AE3C', label: 'Yellow' },
+                  { hex: '#FFFFFF', label: 'White' },
+                ] as const
+              ).map((q) => (
+                <button
+                  key={q.hex}
+                  type="button"
+                  onClick={() => onUpdateFrame({ quartzColor: q.hex, accentColor: q.hex })}
+                  className={`h-8 rounded border text-[11px] font-medium flex items-center justify-center gap-1 ${
+                    (state.frame.quartzColor ?? '#FFB43C').toUpperCase() === q.hex
+                      ? 'bg-[#252622] text-white border-[#252622]'
+                      : 'bg-white text-[#202020] border-[#E6E3DC]'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: q.hex }}
+                  />
+                  <span>{q.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {state.frame.layout === 'rebate-35mm-dx' && (
+          <div className="pt-2 border-t border-[#E6E3DC] space-y-1.5">
+            <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68]">
+              35mm Strip Format
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'single', label: 'Full Frame' },
+                  { id: 'diptych', label: 'Half-Frame Split' },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onUpdateFrame({ filmStripMode: m.id })}
+                  className={`h-9 rounded border text-xs font-medium ${
+                    (state.frame.filmStripMode ?? 'single') === m.id
+                      ? 'bg-[#252622] text-white border-[#252622]'
+                      : 'bg-white text-[#202020] border-[#E6E3DC]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {state.frame.layout === 'lightbox-slide-mount' && (
+          <div className="pt-2 border-t border-[#E6E3DC] space-y-1.5">
+            <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68]">
+              Slide Mount Material
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'ivory', label: 'Cardboard Ivory', bg: '#EFECE6' },
+                  { id: 'charcoal', label: 'Dark Plastic', bg: '#1B1B1D' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onUpdateFrame({ slideMountTone: t.id, backgroundColor: t.bg })}
+                  className={`h-9 rounded border text-xs font-medium ${
+                    (state.frame.slideMountTone ?? 'ivory') === t.id
+                      ? 'bg-[#252622] text-white border-[#252622]'
+                      : 'bg-white text-[#202020] border-[#E6E3DC]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {state.frame.layout === 'circular-aperture-seal' && (
+          <div className="pt-2 border-t border-[#E6E3DC]">
+            <label className="flex items-center justify-between min-h-[38px] text-xs">
+              <span className="font-medium text-[#202020]">2-Slide Seamless Carousel (2160×1440)</span>
+              <input
+                type="checkbox"
+                checked={Boolean(state.frame.carouselMode)}
+                onChange={(e) => onUpdateFrame({ carouselMode: e.target.checked })}
+                className="accent-[#8C9C7B] w-4 h-4"
+              />
+            </label>
+          </div>
+        )}
+
+        {state.frame.layout === 'apartamento-zine' && (
+          <div className="pt-2 border-t border-[#E6E3DC] space-y-1.5">
+            <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68]">
+              Zine Credit Ink
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { hex: '#C83E2B', label: 'Vermilion Ink' },
+                  { hex: '#1E4D8C', label: 'Cobalt Ink' },
+                ] as const
+              ).map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => onUpdateFrame({ accentColor: c.hex })}
+                  className={`h-9 rounded border text-xs font-medium flex items-center justify-center gap-1.5 ${
+                    (state.frame.accentColor ?? '#C83E2B').toUpperCase() === c.hex
+                      ? 'bg-[#252622] text-white border-[#252622]'
+                      : 'bg-white text-[#202020] border-[#E6E3DC]'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c.hex }} />
+                  <span>{c.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {state.frame.layout === 'steidl-diary' && (
+          <div className="pt-2 border-t border-[#E6E3DC] space-y-1.5">
+            <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68]">
+              Diary Board Polarity
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { bg: '#9E9B95', label: 'Grey Board' },
+                  { bg: '#1B1B1B', label: 'Dark Slipcase' },
+                ] as const
+              ).map((p) => (
+                <button
+                  key={p.bg}
+                  type="button"
+                  onClick={() => onUpdateFrame({ backgroundColor: p.bg })}
+                  className={`h-9 rounded border text-xs font-medium ${
+                    state.frame.backgroundColor.toUpperCase() === p.bg
+                      ? 'bg-[#252622] text-white border-[#252622]'
+                      : 'bg-white text-[#202020] border-[#E6E3DC]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -1064,14 +1679,36 @@ export const BrandControlsPanel: React.FC<
         </label>
 
         {state.watermark.enabled && (
-          <div>
-            <label className="block text-xs text-[#6E6E68] mb-1">Watermark Text</label>
-            <input
-              type="text"
-              value={state.watermark.text}
-              onChange={(e) => onUpdateWatermark({ text: e.target.value })}
-              className="w-full h-10 px-3 text-sm border border-[#E6E3DC] rounded-md bg-white"
-            />
+          <div className="space-y-2.5">
+            <div>
+              <label className="block text-xs text-[#6E6E68] mb-1">Watermark Text</label>
+              <input
+                type="text"
+                value={state.watermark.text}
+                onChange={(e) => onUpdateWatermark({ text: e.target.value })}
+                className="w-full h-10 px-3 text-sm border border-[#E6E3DC] rounded-md bg-white"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 text-xs text-[#202020] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={state.watermark.autoContrast !== false}
+                  onChange={(e) => onUpdateWatermark({ autoContrast: e.target.checked })}
+                  className="accent-[#8C9C7B] w-4 h-4"
+                />
+                <span>Auto Contrast</span>
+              </label>
+              <input
+                type="color"
+                aria-label="Watermark Color"
+                value={state.watermark.color}
+                onChange={(e) =>
+                  onUpdateWatermark({ color: e.target.value, autoContrast: false })
+                }
+                className="w-8 h-8 rounded border border-[#E6E3DC] cursor-pointer"
+              />
+            </div>
           </div>
         )}
 
@@ -1095,7 +1732,7 @@ export const RightEditorPanel: React.FC<EditorPanelProps> = (props) => {
   const [tab, setTab] = useState<'photo' | 'details' | 'style' | 'brand'>('photo');
 
   return (
-    <div className="w-full lg:w-[340px] bg-white border-t lg:border-t-0 lg:border-l border-[#E6E3DC] flex flex-col shrink-0 lg:h-full overflow-hidden">
+    <div className="w-full lg:w-[340px] bg-white border-t lg:border-t-0 lg:border-l border-[#E6E3DC] flex flex-col shrink-0 flex-1 min-h-0 overflow-hidden">
       <div className="grid grid-cols-4 border-b border-[#E6E3DC] bg-[#FAF9F6] shrink-0">
         {(
           [
@@ -1120,7 +1757,7 @@ export const RightEditorPanel: React.FC<EditorPanelProps> = (props) => {
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 text-[13px]">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 text-[13px]">
         {tab === 'photo' && (
           <PhotoControlsPanel
             state={props.state}
@@ -1133,6 +1770,7 @@ export const RightEditorPanel: React.FC<EditorPanelProps> = (props) => {
             state={props.state}
             exif={props.exif}
             onUpdateMetadata={props.onUpdateMetadata}
+            onUpdateTemplateTextLayers={props.onUpdateTemplateTextLayers}
           />
         )}
         {tab === 'style' && (

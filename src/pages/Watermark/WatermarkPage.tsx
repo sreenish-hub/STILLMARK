@@ -138,9 +138,9 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
   const wm = state.watermark;
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
-      {/* Controls Column */}
-      <div className="w-full lg:w-96 bg-white border-b lg:border-b-0 lg:border-r border-[#E6E3DC] p-5 overflow-y-auto space-y-5 shrink-0">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+      {/* Controls Column (below preview on mobile, left sidebar on desktop) */}
+      <div className="order-2 lg:order-1 flex-1 min-h-0 overflow-y-auto overscroll-contain lg:flex-none lg:w-96 bg-white border-t lg:border-t-0 lg:border-r border-[#E6E3DC] p-4 sm:p-5 pb-20 lg:pb-5 space-y-5 shrink-0">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="font-serif text-2xl text-[#202020]">Watermark Studio</h1>
@@ -168,7 +168,7 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
                 key={p.name}
                 type="button"
                 onClick={() => onUpdateWatermark(p.patch)}
-                className="px-2.5 py-2 rounded border border-[#E6E3DC] bg-[#FAF9F6] hover:border-[#8C9C7B] text-left text-xs font-medium text-[#202020] transition-colors"
+                className="min-h-[40px] px-2.5 py-2 rounded border border-[#E6E3DC] bg-[#FAF9F6] hover:border-[#8C9C7B] text-left text-xs font-medium text-[#202020] transition-colors"
               >
                 {p.name}
               </button>
@@ -184,7 +184,7 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
                 key={m}
                 type="button"
                 onClick={() => onUpdateWatermark({ mode: m, enabled: true })}
-                className={`py-1.5 rounded border text-xs capitalize ${
+                className={`min-h-[40px] py-1.5 rounded border text-xs capitalize ${
                   wm.mode === m
                     ? 'bg-[#252622] text-white border-[#252622]'
                     : 'bg-white text-[#202020] border-[#E6E3DC]'
@@ -375,13 +375,28 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
             />
           </div>
 
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-medium block">Auto Contrast</span>
+              <span className="text-[10px] text-[#777772]">Adapt ink for light &amp; dark frames</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={wm.autoContrast !== false}
+              onChange={(e) => onUpdateWatermark({ autoContrast: e.target.checked })}
+              className="accent-[#8C9C7B] w-5 h-5"
+            />
+          </div>
+
           <div className="flex items-center justify-between">
             <span className="text-xs">Watermark Color</span>
             <input
               type="color"
               value={wm.color}
-              onChange={(e) => onUpdateWatermark({ color: e.target.value })}
-              className="w-7 h-7 rounded border border-[#E6E3DC] cursor-pointer"
+              onChange={(e) =>
+                onUpdateWatermark({ color: e.target.value, autoContrast: false })
+              }
+              className="w-8 h-8 rounded border border-[#E6E3DC] cursor-pointer"
             />
           </div>
         </div>
@@ -390,7 +405,7 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded border border-[#E6E3DC] bg-white hover:bg-[#F5F3EE] text-xs font-medium"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2 rounded border border-[#E6E3DC] bg-white hover:bg-[#F5F3EE] text-xs font-medium"
           >
             {savedToast ? (
               <>
@@ -408,7 +423,7 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
           <button
             type="button"
             onClick={onBackToEditor}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded bg-[#252622] text-white hover:bg-[#202020] text-xs font-medium"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2 rounded bg-[#8C9C7B] text-white hover:bg-[#7A8A6A] text-xs font-medium"
           >
             <span>Apply in Photo Editor</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -416,8 +431,8 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
         </div>
       </div>
 
-      {/* Live Preview */}
-      <div className="flex-1 flex flex-col min-h-[360px]">
+      {/* Live Preview (sticky at top on mobile, side-by-side on desktop) */}
+      <div className="order-1 lg:order-2 sticky top-0 z-20 lg:static h-[34dvh] min-h-[200px] shrink-0 lg:flex-1 lg:h-auto lg:min-h-[360px] flex flex-col overflow-hidden border-b border-[#E6E3DC] lg:border-b-0">
         {photo ? (
           <CanvasPreview
             photo={photo}
@@ -426,7 +441,7 @@ export const WatermarkPage: React.FC<WatermarkPageProps> = ({
             logoImage={logoImage}
           />
         ) : (
-          <div className="flex-1 bg-[#ECE9E1] flex items-center justify-center p-8 text-center">
+          <div className="flex-1 stillmark-stage-bg flex items-center justify-center p-8 text-center">
             <div className="max-w-sm bg-white border border-[#E6E3DC] rounded-lg p-6">
               <p className="text-sm font-medium text-[#202020]">No photograph loaded</p>
               <p className="text-xs text-[#777772] mt-1">

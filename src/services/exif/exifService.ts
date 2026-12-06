@@ -21,7 +21,97 @@ function formatAperture(fNumber: unknown): string | null {
     return null;
   }
   const rounded = Math.round(fNumber * 10) / 10;
-  return `f/${rounded}`;
+  return `ƒ/${rounded}`;
+}
+
+export function normalizeHookedAperture(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.replace(/\bf\/(\d+(?:\.\d+)?)/gi, 'ƒ/$1');
+}
+
+export function stripRedundantLensBrandPrefix(
+  lensModel: string | null | undefined,
+  cameraMake: string | null | undefined,
+  lensMake?: string | null | undefined
+): string | null {
+  if (!lensModel) return null;
+  let cleaned = lensModel.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return null;
+
+  const candidates = [cameraMake, lensMake]
+    .filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
+    .flatMap((m) => {
+      const upper = m.trim().toUpperCase();
+      const firstToken = upper.split(/[\s,/]+/)[0];
+      return [m.trim(), firstToken];
+    })
+    .filter((token) => token.length >= 3);
+
+  for (const prefix of candidates) {
+    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`^${escaped}\\s+`, 'i');
+    if (regex.test(cleaned)) {
+      const stripped = cleaned.replace(regex, '').trim();
+      if (stripped.length >= 3) {
+        cleaned = stripped;
+      }
+    }
+  }
+
+  return normalizeHookedAperture(cleaned);
+}
+
+export function joinMetadataParts(
+  parts: Array<string | null | undefined>,
+  separator = ' · '
+): string {
+  return parts
+    .map((p) => (typeof p === 'string' ? p.trim() : ''))
+    .filter((p) => p.length > 0 && p !== '|' && p !== '·' && p !== '—')
+    .join(separator);
+}
+
+export function formatGpsDms(
+  latitude: number,
+  longitude: number,
+  altitude?: number | null
+): string {
+  const toDms = (val: number, posHem: string, negHem: string) => {
+    const abs = Math.abs(val);
+    const deg = Math.floor(abs);
+    const minFloat = (abs - deg) * 60;
+    const min = Math.floor(minFloat);
+    const sec = Math.round((minFloat - min) * 60);
+    const adjMin = sec === 60 ? min + 1 : min;
+    const adjSec = sec === 60 ? 0 : sec;
+    const hem = val >= 0 ? posHem : negHem;
+    return `${deg}°${String(adjMin).padStart(2, '0')}'${String(adjSec).padStart(2, '0')}"${hem}`;
+  };
+  const coords = `${toDms(latitude, 'N', 'S')} ${toDms(longitude, 'E', 'W')}`;
+  if (typeof altitude === 'number' && Number.isFinite(altitude)) {
+    return `${coords} · ${Math.round(altitude)}M`;
+  }
+  return coords;
+}
+
+export function formatQuartzDate(dateVal: string | null | undefined): string | null {
+  if (!dateVal || !dateVal.trim()) return null;
+  const trimmed = dateVal.trim();
+  const dotMatch = trimmed.match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+  if (dotMatch) {
+    const yy = dotMatch[1].slice(-2);
+    const mm = dotMatch[2].padStart(2, '0');
+    const dd = dotMatch[3].padStart(2, '0');
+    return `'${yy} ${mm} ${dd}`;
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const yy = String(parsed.getFullYear()).slice(-2);
+  const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+  const dd = String(parsed.getDate()).padStart(2, '0');
+  return `'${yy} ${mm} ${dd}`;
 }
 
 function formatIso(iso: unknown): string | null {
@@ -230,24 +320,39 @@ export function getMetadataFieldValue(
   key: MetadataFieldKey,
   exif: ExifMetadata,
   fieldConfig?: MetadataFieldConfig,
-  includeLocation = false
+  includeLocation = false,
+  focalLengthMode: 'physical' | 'equivalent35mm' = 'physical',
+  options?: {
+    gpsFormat?: 'decimal' | 'dms';
+    filmStock?: string;
+  }
 ): string | null {
   if (fieldConfig?.customValue !== undefined && fieldConfig.customValue.trim() !== '') {
-    return fieldConfig.customValue.trim();
+    const custom = fieldConfig.customValue.trim();
+    if (key === 'aperture') return normalizeHookedAperture(custom);
+    if (key === 'iso') {
+      return /^iso\b/i.test(custom) ? custom.replace(/^iso\s*/i, 'ISO ') : `ISO ${custom}`;
+    }
+    return custom;
   }
 
   switch (key) {
     case 'camera':
       return formatCameraDisplay(exif);
     case 'lens':
-      return exif.lensModel;
+      return stripRedundantLensBrandPrefix(exif.lensModel, exif.cameraMake, exif.lensMake);
     case 'aperture':
-      return exif.aperture;
+      return normalizeHookedAperture(exif.aperture);
     case 'shutterSpeed':
       return exif.shutterSpeed;
     case 'iso':
       return exif.iso;
     case 'focalLength':
+      if (focalLengthMode === 'equivalent35mm' && exif.focalLength35mm) {
+        return exif.focalLength && exif.focalLength !== exif.focalLength35mm
+          ? `${exif.focalLength35mm} eq`
+          : exif.focalLength35mm;
+      }
       return exif.focalLength;
     case 'exposureCompensation':
       return exif.exposureCompensation;
@@ -257,7 +362,12 @@ export function getMetadataFieldValue(
       return exif.width && exif.height ? `${exif.width} × ${exif.height}` : null;
     case 'location':
       if (!includeLocation || !exif.gps) return null;
+      if (options?.gpsFormat === 'dms') {
+        return formatGpsDms(exif.gps.latitude, exif.gps.longitude, exif.gps.altitude);
+      }
       return `${exif.gps.latitude.toFixed(4)}°, ${exif.gps.longitude.toFixed(4)}°`;
+    case 'filmStock':
+      return options?.filmStock?.trim() || null;
     case 'customNote':
       return fieldConfig?.customValue?.trim() || null;
     default:

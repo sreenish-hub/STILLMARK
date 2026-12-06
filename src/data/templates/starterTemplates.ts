@@ -1,10 +1,19 @@
-import { BRAND } from '../../config/brand';
+import { BRAND } from '../../config/brand.ts';
+import { CURATED_25_TEMPLATES } from './new25Templates.ts';
+import { ORIGINAL_STARTER_TEMPLATES } from './originalTemplates.ts';
+import { TYPOGRAPHY_EDITORIAL_TEMPLATES } from './typographyTemplates.ts';
+import {
+  TEXT_STUDIO_PRESETS,
+  instantiatePresetLayers,
+} from '../fonts/textStudioPresets.ts';
 import type {
   AppSettings,
   EditorState,
   MetadataFieldConfig,
   MetadataFieldKey,
+  PhotographerIdentityPreset,
   TemplateConfig,
+  TextLayer,
   WatermarkSettings,
 } from '../../types';
 
@@ -19,6 +28,7 @@ export const DEFAULT_FIELD_LABELS: Record<MetadataFieldKey, string> = {
   dateTaken: 'Date',
   dimensions: 'Size',
   location: 'Location',
+  filmStock: 'Film Stock',
   customNote: 'Note',
 };
 
@@ -33,6 +43,7 @@ export const ALL_METADATA_KEYS: MetadataFieldKey[] = [
   'dateTaken',
   'dimensions',
   'location',
+  'filmStock',
   'customNote',
 ];
 
@@ -46,6 +57,7 @@ export const DEFAULT_WATERMARK: WatermarkSettings = {
   customY: 88,
   fontFamily: 'mono',
   fontSize: 16,
+  autoContrast: true,
   color: '#FFFFFF',
   opacity: 0.75,
   letterSpacing: 2,
@@ -63,744 +75,82 @@ const BASE_FRAME_DEFAULTS = {
   logoAlignment: 'center' as const,
 };
 
+export const LEGACY_TEMPLATE_ID_MAP: Record<string, string> = {
+  'style-classic-footer': 'tpl-01-wetzlar-mat',
+  'style-minimal-editorial': 'tpl-02-cereal-whisper',
+  'style-cinematic-caption': 'tpl-11-anamorphic-239-slate',
+  'style-technical-strip': 'tpl-21-lens-barrel-spec',
+  'style-side-panel': 'tpl-03-aperture-monograph',
+  'ref-fuji-shadow': 'tpl-04-gothenburg-studio',
+  'social-story': 'tpl-13-frosted-glass-capsule',
+  'social-square': 'tpl-04-gothenburg-studio',
+  'creative-polaroid': 'tpl-27-instant-polaroid',
+  'ref-sony-ambient-blur': 'tpl-13-frosted-glass-capsule',
+  'minimal-noir': 'tpl-12-800t-nocturne-halation',
+  'ref-fuji-side-table': 'tpl-23-side-rail-plaque',
+  'ref-leica-bar': 'tpl-01-wetzlar-mat',
+  'ref-nikon-dual-strip': 'tpl-22-geo-telemetry-overview',
+  'ref-alpha-split': 'tpl-01-wetzlar-mat',
+  'ref-alpha-left-badge': 'tpl-01-wetzlar-mat',
+  'creative-film-strip': 'tpl-07-35mm-rebate-dx',
+  // Deleted Typography & Editorial templates gracefully map to surviving editorial frames
+  'tpl-typo-01-poetic-frames': 'tpl-typo-04-editorial-stories',
+  'tpl-typo-02-romantic-calligraphy': 'tpl-typo-06-vintage-letters',
+  'tpl-typo-03-cinema-title': 'tpl-typo-04-editorial-stories',
+  'tpl-typo-05-art-house-poster': 'tpl-typo-04-editorial-stories',
+  'tpl-typo-07-quiet-poetry': 'tpl-typo-06-vintage-letters',
+  'tpl-typo-08-film-credits': 'tpl-typo-04-editorial-stories',
+};
+
+export function resolveTemplateId(id: string): string {
+  // All active original, curated & typography templates resolve directly; removed/unknown IDs fall back safely.
+  if (
+    ORIGINAL_STARTER_TEMPLATES.some((t) => t.id === id) ||
+    CURATED_25_TEMPLATES.some((t) => t.id === id) ||
+    TYPOGRAPHY_EDITORIAL_TEMPLATES.some((t) => t.id === id)
+  ) {
+    return id;
+  }
+  const mapped = LEGACY_TEMPLATE_ID_MAP[id];
+  if (
+    mapped &&
+    (ORIGINAL_STARTER_TEMPLATES.some((t) => t.id === mapped) ||
+      CURATED_25_TEMPLATES.some((t) => t.id === mapped) ||
+      TYPOGRAPHY_EDITORIAL_TEMPLATES.some((t) => t.id === mapped))
+  ) {
+    return mapped;
+  }
+  return ORIGINAL_STARTER_TEMPLATES[0]?.id ?? CURATED_25_TEMPLATES[0]?.id ?? id;
+}
+
 export const STARTER_TEMPLATES: TemplateConfig[] = [
-  // =========================================================================
-  // 01–14 MANDATORY ORDERED STILLMARK TEMPLATES (IDs preserved for compatibility)
-  // =========================================================================
+  ...ORIGINAL_STARTER_TEMPLATES,
+  ...CURATED_25_TEMPLATES,
+  ...TYPOGRAPHY_EDITORIAL_TEMPLATES,
+].map((tpl, index) => ({
+  ...tpl,
+  templateNumber: String(index + 1).padStart(3, '0'),
+}));
 
-  // 01 — SIGNATURE EDITION (Old: Classic Camera Footer)
-  {
-    id: 'style-classic-footer',
-    name: 'Signature Edition',
-    description: 'Classic professional camera footer with reserved logo zone, camera model, exposure data, date, and credit.',
-    category: 'camera-identity',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'classic-footer',
-      aspectRatio: 'original',
-      paddingTop: 28,
-      paddingRight: 28,
-      paddingBottom: 118,
-      paddingLeft: 28,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 18,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.3,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'lens', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
+export {
+  CURATED_25_TEMPLATES,
+  ORIGINAL_STARTER_TEMPLATES,
+  TYPOGRAPHY_EDITORIAL_TEMPLATES,
+};
 
-  // 02 — QUIET GALLERY (Old: Minimal Editorial)
-  {
-    id: 'style-minimal-editorial',
-    name: 'Quiet Gallery',
-    description: 'Minimal fine-art gallery presentation with generous warm-neutral margins, small signature, and subtle capture details.',
-    category: 'minimal-gallery',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'minimal-editorial',
-      aspectRatio: 'original',
-      paddingTop: 56,
-      paddingRight: 56,
-      paddingBottom: 108,
-      paddingLeft: 56,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FAF9F6',
-      backgroundTexture: 'paper',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'none',
-      innerGap: 24,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 14,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'center',
-      letterSpacing: 0.4,
-      lineSpacing: 1.5,
-      showLabels: false,
-      showCameraBadge: false,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
+export function buildMetadataFields(
+  visibleKeys: MetadataFieldKey[],
+  preserveCustomValues?: MetadataFieldConfig[]
+): MetadataFieldConfig[] {
+  const customMap = new Map<MetadataFieldKey, string>();
+  if (preserveCustomValues) {
+    for (const item of preserveCustomValues) {
+      if (item.customValue && item.customValue.trim()) {
+        customMap.set(item.key, item.customValue);
+      }
+    }
+  }
 
-  // 03 — CINEMA STILL (Old: Cinematic Caption)
-  {
-    id: 'style-cinematic-caption',
-    name: 'Cinema Still',
-    description: 'Cinematic photographic presentation with subtle dark framing, minimal caption, capture date, and credit.',
-    category: 'cinematic',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'cinematic-caption',
-      aspectRatio: 'original',
-      paddingTop: 16,
-      paddingRight: 16,
-      paddingBottom: 16,
-      paddingLeft: 16,
-      borderThickness: 0,
-      borderColor: '#181816',
-      borderRadius: 0,
-      backgroundColor: '#181816',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 0,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#FAF9F6',
-      secondaryTextColor: '#D2D0C8',
-      alignment: 'center',
-      letterSpacing: 0.6,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 04 — EXPOSURE LEDGER (Old: Technical Camera Strip)
-  {
-    id: 'style-technical-strip',
-    name: 'Exposure Ledger',
-    description: 'Technical photography information strip prioritizing readable camera, lens, exposure triangle, date, and credit.',
-    category: 'camera-identity',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'technical-strip',
-      aspectRatio: 'original',
-      paddingTop: 24,
-      paddingRight: 24,
-      paddingBottom: 96,
-      paddingLeft: 24,
-      borderThickness: 1,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      logoAlignment: 'left',
-      innerGap: 16,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'mono',
-      fontSize: 13,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'right',
-      letterSpacing: 0.6,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'lens', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 05 — FIELD NOTES (Old: Side Information Panel)
-  {
-    id: 'style-side-panel',
-    name: 'Field Notes',
-    description: 'Editorial composition with a dedicated right-hand column for camera details, location, date, and signature.',
-    category: 'editorial',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'side-panel',
-      aspectRatio: 'original',
-      paddingTop: 28,
-      paddingRight: 28,
-      paddingBottom: 28,
-      paddingLeft: 28,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 28,
-      alignment: 'left',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 14,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.3,
-      lineSpacing: 1.5,
-      showLabels: true,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'lens', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 06 — GALLERY FLOAT (Old: Soft Shadow Card)
-  {
-    id: 'ref-fuji-shadow',
-    name: 'Gallery Float',
-    description: 'Floating fine-art photograph with restrained ambient shadow, balanced margins, minimal metadata, and signature.',
-    category: 'creative-frames',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'brand-centered-pipes',
-      aspectRatio: 'original',
-      paddingTop: 48,
-      paddingRight: 52,
-      paddingBottom: 170,
-      paddingLeft: 52,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 16,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: true,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 20,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'center',
-      letterSpacing: 0.4,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 07 — VERTICAL STORY (Old: 9:16 Story Frame)
-  {
-    id: 'social-story',
-    name: 'Vertical Story',
-    description: '9:16 vertical photography presentation with clean margins, camera details, and photographer credit.',
-    category: 'social-media',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'bottom-bar',
-      aspectRatio: '9:16',
-      paddingTop: 80,
-      paddingRight: 36,
-      paddingBottom: 96,
-      paddingLeft: 36,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 6,
-      backgroundColor: '#F5F3EE',
-      backgroundTexture: 'paper',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 24,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 14,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'center',
-      letterSpacing: 0.6,
-      lineSpacing: 1.5,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'lens', 'aperture', 'shutterSpeed', 'iso'],
-    },
-  },
-
-  // 08 — SQUARE EDITION (Old: 1:1 Square Post)
-  {
-    id: 'social-square',
-    name: 'Square Edition',
-    description: 'Balanced 1:1 square photographic print with refined margins, compact metadata area, and signature.',
-    category: 'social-media',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'bottom-bar',
-      aspectRatio: '1:1',
-      paddingTop: 42,
-      paddingRight: 42,
-      paddingBottom: 72,
-      paddingLeft: 42,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 18,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'mono',
-      fontSize: 12,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'center',
-      letterSpacing: 0.8,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: false,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso'],
-    },
-  },
-
-  // 09 — INSTANT PRINT (Old: Instant Polaroid)
-  {
-    id: 'creative-polaroid',
-    name: 'Instant Print',
-    description: 'Authentic instant-film print proportions with generous lower margin, serif caption, date, and credit.',
-    category: 'film-analog',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'polaroid',
-      aspectRatio: 'original',
-      paddingTop: 36,
-      paddingRight: 36,
-      paddingBottom: 120,
-      paddingLeft: 36,
-      borderThickness: 1,
-      borderColor: '#E6E3DC',
-      borderRadius: 4,
-      backgroundColor: '#FCFBF7',
-      backgroundTexture: 'paper',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'none',
-      innerGap: 24,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'serif',
-      fontSize: 20,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'center',
-      letterSpacing: 0.5,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: false,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'dateTaken', 'customNote'],
-    },
-  },
-
-  // 10 — GLASSLIGHT (Old: Ambient Glass Frame)
-  {
-    id: 'ref-sony-ambient-blur',
-    name: 'Glasslight',
-    description: 'Restrained translucent glass-inspired backdrop with soft ambient blur and high-contrast readable metadata.',
-    category: 'creative-frames',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'brand-centered-pipes',
-      aspectRatio: 'original',
-      paddingTop: 28,
-      paddingRight: 28,
-      paddingBottom: 160,
-      paddingLeft: 28,
-      borderThickness: 0,
-      borderColor: '#FFFFFF',
-      borderRadius: 20,
-      backgroundColor: '#252622',
-      backgroundTexture: 'blur-backdrop',
-      photoShadow: true,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 20,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#FAF9F6',
-      secondaryTextColor: '#D2D0C8',
-      alignment: 'center',
-      letterSpacing: 0.5,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 11 — DARKROOM (Old: Darkroom Noir)
-  {
-    id: 'minimal-noir',
-    name: 'Darkroom',
-    description: 'Deep charcoal analog-inspired print with ivory typography, subtle technical details, and signature.',
-    category: 'minimal-gallery',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'bottom-bar',
-      aspectRatio: 'original',
-      paddingTop: 44,
-      paddingRight: 44,
-      paddingBottom: 72,
-      paddingLeft: 44,
-      borderThickness: 1,
-      borderColor: '#3A3B35',
-      borderRadius: 0,
-      backgroundColor: '#1E1F1C',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'none',
-      innerGap: 18,
-      alignment: 'left',
-    },
-    metadata: {
-      fontFamily: 'mono',
-      fontSize: 12,
-      textColor: '#FAF9F6',
-      secondaryTextColor: '#D2D0C8',
-      alignment: 'left',
-      letterSpacing: 1.2,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'lens', 'aperture', 'shutterSpeed', 'iso'],
-    },
-  },
-
-  // 12 — TOKYO JOURNAL (Old: Tokyo Editorial Side Table)
-  {
-    id: 'ref-fuji-side-table',
-    name: 'Tokyo Journal',
-    description: 'Contemporary asymmetric editorial grid with structured metadata table, strong negative space, and clean typography.',
-    category: 'editorial',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'editorial-side-table',
-      aspectRatio: 'original',
-      paddingTop: 22,
-      paddingRight: 22,
-      paddingBottom: 22,
-      paddingLeft: 22,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 22,
-      alignment: 'left',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 14,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.2,
-      lineSpacing: 1.5,
-      showLabels: true,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 13 — CRIMSON MARKER (Old: Leica Red Dot Bar)
-  {
-    id: 'ref-leica-bar',
-    name: 'Crimson Marker',
-    description: 'Minimal composition with a restrained crimson accent marker, camera identity, technical info, and credit.',
-    category: 'camera-identity',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'leica-red-bar',
-      aspectRatio: 'original',
-      paddingTop: 0,
-      paddingRight: 0,
-      paddingBottom: 112,
-      paddingLeft: 0,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 16,
-      alignment: 'left',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.3,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-
-  // 14 — ATLAS JOURNAL (Old: Travel Journal Dual-Strip)
-  {
-    id: 'ref-nikon-dual-strip',
-    name: 'Atlas Journal',
-    description: 'Location and travel composition featuring location, optional GPS coordinates, date, camera details, and credit.',
-    category: 'travel-journal',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'nikon-dual-strip',
-      aspectRatio: 'original',
-      paddingTop: 0,
-      paddingRight: 0,
-      paddingBottom: 110,
-      paddingLeft: 0,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 16,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.3,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: true,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken', 'location'],
-    },
-  },
-
-  // =========================================================================
-  // PRESERVED ADDITIONAL TEMPLATES (15–17)
-  // =========================================================================
-  {
-    id: 'ref-alpha-split',
-    name: 'Center-Split Footer',
-    description: 'Full-bleed photo above a 3-column footer with center brand emblem, divider, and split specs.',
-    category: 'camera-identity',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'alpha-center-split',
-      aspectRatio: 'original',
-      paddingTop: 0,
-      paddingRight: 0,
-      paddingBottom: 112,
-      paddingLeft: 0,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      innerGap: 16,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.4,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-  {
-    id: 'ref-alpha-left-badge',
-    name: 'Left-Badge Minimal White',
-    description: 'Clean white frame with left brand emblem, stacked camera/exposure, and right-aligned location/date.',
-    category: 'minimal-gallery',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'alpha-left-badge',
-      aspectRatio: 'original',
-      paddingTop: 28,
-      paddingRight: 28,
-      paddingBottom: 112,
-      paddingLeft: 28,
-      borderThickness: 0,
-      borderColor: '#E6E3DC',
-      borderRadius: 0,
-      backgroundColor: '#FFFFFF',
-      backgroundTexture: 'none',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'auto',
-      logoAlignment: 'left',
-      innerGap: 18,
-      alignment: 'left',
-    },
-    metadata: {
-      fontFamily: 'sans',
-      fontSize: 15,
-      textColor: '#1A1A18',
-      secondaryTextColor: '#5C5C57',
-      alignment: 'left',
-      letterSpacing: 0.3,
-      lineSpacing: 1.4,
-      showLabels: false,
-      showCameraBadge: true,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken'],
-    },
-  },
-  {
-    id: 'creative-film-strip',
-    name: '35mm Film Strip',
-    description: 'Authentic darkroom sprocket holes and amber film-edge exposure markings.',
-    category: 'film-analog',
-    photoFitMode: 'contain',
-    frame: {
-      ...BASE_FRAME_DEFAULTS,
-      layout: 'film-strip',
-      aspectRatio: 'original',
-      paddingTop: 54,
-      paddingRight: 32,
-      paddingBottom: 54,
-      paddingLeft: 32,
-      borderThickness: 0,
-      borderColor: '#1A1A18',
-      borderRadius: 2,
-      backgroundColor: '#181816',
-      backgroundTexture: 'film-grain',
-      photoShadow: false,
-      brandBadge: 'none',
-      brandLogoId: 'none',
-      innerGap: 14,
-      alignment: 'center',
-    },
-    metadata: {
-      fontFamily: 'mono',
-      fontSize: 12,
-      textColor: '#D6B99A',
-      secondaryTextColor: '#A89075',
-      alignment: 'center',
-      letterSpacing: 1.8,
-      lineSpacing: 1.3,
-      showLabels: false,
-      showCameraBadge: false,
-      includeLocation: false,
-      photographerName: BRAND.defaultPhotographerName,
-      locationLabel: '',
-      visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso'],
-    },
-  },
-];
-
-export function buildMetadataFields(visibleKeys: MetadataFieldKey[]): MetadataFieldConfig[] {
   const visibleSet = new Set(visibleKeys);
   const ordered: MetadataFieldConfig[] = [];
 
@@ -809,6 +159,7 @@ export function buildMetadataFields(visibleKeys: MetadataFieldKey[]): MetadataFi
       key,
       label: DEFAULT_FIELD_LABELS[key],
       visible: true,
+      customValue: customMap.get(key),
     });
   }
 
@@ -818,6 +169,7 @@ export function buildMetadataFields(visibleKeys: MetadataFieldKey[]): MetadataFi
         key,
         label: DEFAULT_FIELD_LABELS[key],
         visible: false,
+        customValue: customMap.get(key),
       });
     }
   }
@@ -829,8 +181,29 @@ export function createEditorStateFromTemplate(
   template: TemplateConfig,
   appSettings?: AppSettings,
   savedWatermark?: WatermarkSettings | null,
-  preserveWatermark?: WatermarkSettings
+  preserveWatermark?: WatermarkSettings,
+  preserveIdentity?: Partial<PhotographerIdentityPreset>,
+  preserveFields?: MetadataFieldConfig[],
+  preserveTextLayers?: TextLayer[],
+  preserveTypographyCache?: Record<string, TextLayer[]>,
+  preserveShowUniversal?: boolean
 ): EditorState {
+  // Template-scoped typography layers: restore cached edits for this template, or instantiate defaults
+  let templateTextLayers: TextLayer[] | undefined;
+  const cachedForTpl = preserveTypographyCache?.[template.id];
+  if (cachedForTpl && cachedForTpl.length > 0) {
+    templateTextLayers = cachedForTpl;
+  } else if (template.defaultTextLayers && template.defaultTextLayers.length > 0) {
+    templateTextLayers = instantiatePresetLayers({
+      id: template.id,
+      name: template.name,
+      subtitle: '',
+      layers: template.defaultTextLayers,
+    });
+  } else if (template.frame.layout === 'quiet-kind-of-green') {
+    templateTextLayers = instantiatePresetLayers(TEXT_STUDIO_PRESETS[0]);
+  }
+
   return {
     templateId: template.id,
     photo: {
@@ -848,10 +221,12 @@ export function createEditorStateFromTemplate(
       gradientColor1: '#F5F3EE',
       gradientColor2: '#D6B99A',
       gradientAngle: 135,
+      darkModeSafeMatte: preserveIdentity?.darkModeSafeMatte ?? template.frame.darkModeSafeMatte ?? false,
       ...template.frame,
     },
     metadata: {
       fontFamily: template.metadata.fontFamily,
+      fontVariant: template.metadata.fontVariant,
       fontSize: template.metadata.fontSize,
       autoContrast: true,
       textColor: template.metadata.textColor,
@@ -863,19 +238,47 @@ export function createEditorStateFromTemplate(
       showLabels: template.metadata.showLabels,
       showCameraBadge: template.metadata.showCameraBadge,
       includeLocation: template.metadata.includeLocation,
+      focalLengthMode: preserveIdentity?.focalLengthMode ?? template.metadata.focalLengthMode ?? 'physical',
       photographerName:
-        appSettings?.defaultPhotographerName !== undefined
+        preserveIdentity?.photographerName !== undefined
+          ? preserveIdentity.photographerName
+          : appSettings?.defaultPhotographerName !== undefined
           ? appSettings.defaultPhotographerName
           : BRAND.defaultPhotographerName,
-      secondaryCredit: '',
+      secondaryCredit: preserveIdentity?.secondaryCredit ?? template.metadata.secondaryCredit ?? '',
       showPhotographerCredit: true,
       signatureFontFamily: template.metadata.fontFamily,
       signatureFontSize: template.metadata.fontSize,
       signatureFontWeight: 'medium',
       signatureColor: '',
       signatureAlignment: 'auto',
-      locationLabel: template.metadata.locationLabel ?? '',
-      fields: buildMetadataFields(template.metadata.visibleKeys),
+      locationLabel:
+        preserveIdentity?.locationLabel?.trim()
+          ? preserveIdentity.locationLabel
+          : template.metadata.locationLabel ?? '',
+      filmStock:
+        preserveIdentity?.filmStock?.trim()
+          ? preserveIdentity.filmStock
+          : template.metadata.filmStock ?? '',
+      plateNumber: template.metadata.plateNumber ?? '',
+      monogram:
+        preserveIdentity?.monogram?.trim()
+          ? preserveIdentity.monogram
+          : template.metadata.monogram ?? 'SM',
+      hankoText:
+        preserveIdentity?.hankoText?.trim()
+          ? preserveIdentity.hankoText
+          : template.metadata.hankoText ?? '静印',
+      kelvinNote: template.metadata.kelvinNote ?? '',
+      editorialOverlay: {
+        heading: 'A moment in stillness',
+        paragraph: 'Some moments deserve to be remembered.',
+        position: 'auto',
+        alignment: 'left',
+        headingSize: 48,
+        paragraphSize: 14,
+      },
+      fields: buildMetadataFields(template.metadata.visibleKeys, preserveFields),
     },
     watermark: preserveWatermark
       ? { ...preserveWatermark }
@@ -891,6 +294,106 @@ export function createEditorStateFromTemplate(
       customWidth: 2400,
       customHeight: 1800,
       filenamePrefix: BRAND.defaultExportPrefix,
+      preserveExif: true,
+      seamlessCarouselSlides: template.frame.layout === 'circular-aperture-seal' && Boolean(template.frame.carouselMode),
     },
+    templateTextLayers,
+    templateTypographyCache: preserveTypographyCache,
+    textLayers: preserveTextLayers,
+    showUniversalTextLayers: preserveShowUniversal ?? true,
   };
+}
+
+/**
+ * Resets only the active template's frame/metadata/template-typography defaults while
+ * preserving universal Text Studio layers, other templates' typography cache,
+ * metadata field visibility/order preferences, and photographer identity.
+ */
+export function resetActiveTemplateState(
+  prev: EditorState,
+  template: TemplateConfig,
+  appSettings?: AppSettings,
+  photographerIdentity?: Partial<PhotographerIdentityPreset>
+): EditorState {
+  const nextCache = { ...(prev.templateTypographyCache ?? {}) };
+  delete nextCache[template.id];
+
+  const preservedFieldPrefs = prev.metadata.fields.map((f) => ({
+    ...f,
+    customValue: undefined,
+  }));
+
+  const next = createEditorStateFromTemplate(
+    template,
+    appSettings,
+    null,
+    prev.watermark,
+    photographerIdentity,
+    preservedFieldPrefs,
+    prev.textLayers,
+    Object.keys(nextCache).length > 0 ? nextCache : undefined,
+    prev.showUniversalTextLayers
+  );
+
+  // Restore exact visibility/ordering preferences from previous metadata fields
+  const prevVisMap = new Map(prev.metadata.fields.map((f) => [f.key, f.visible]));
+  const prevOrderMap = new Map(prev.metadata.fields.map((f, idx) => [f.key, idx]));
+  next.metadata.fields = next.metadata.fields
+    .map((f) => ({
+      ...f,
+      visible: prevVisMap.has(f.key) ? Boolean(prevVisMap.get(f.key)) : f.visible,
+    }))
+    .sort(
+      (a, b) =>
+        (prevOrderMap.get(a.key) ?? 999) - (prevOrderMap.get(b.key) ?? 999)
+    );
+
+  return {
+    ...next,
+    exportSettings: prev.exportSettings,
+  };
+}
+
+/**
+ * Transitions editor state for a newly uploaded photograph while preserving
+ * user-created universal Text Studio layers, template typography cache,
+ * metadata field visibility/order preferences, and photographer identity.
+ */
+export function createEditorStateForNewPhoto(
+  prev: EditorState,
+  template: TemplateConfig,
+  appSettings?: AppSettings,
+  savedWatermark?: WatermarkSettings | null,
+  photographerIdentity?: Partial<PhotographerIdentityPreset>
+): EditorState {
+  const preservedFieldPrefs = prev.metadata.fields.map((f) => ({
+    ...f,
+    customValue: undefined,
+  }));
+
+  const next = createEditorStateFromTemplate(
+    template,
+    appSettings,
+    savedWatermark,
+    prev.watermark,
+    photographerIdentity,
+    preservedFieldPrefs,
+    prev.textLayers,
+    prev.templateTypographyCache,
+    prev.showUniversalTextLayers
+  );
+
+  const prevVisMap = new Map(prev.metadata.fields.map((f) => [f.key, f.visible]));
+  const prevOrderMap = new Map(prev.metadata.fields.map((f, idx) => [f.key, idx]));
+  next.metadata.fields = next.metadata.fields
+    .map((f) => ({
+      ...f,
+      visible: prevVisMap.has(f.key) ? Boolean(prevVisMap.get(f.key)) : f.visible,
+    }))
+    .sort(
+      (a, b) =>
+        (prevOrderMap.get(a.key) ?? 999) - (prevOrderMap.get(b.key) ?? 999)
+    );
+
+  return next;
 }

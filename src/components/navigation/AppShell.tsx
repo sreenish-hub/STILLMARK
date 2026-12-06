@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import { formatFileSize } from '../../services/image/imageLoader';
+import { loadSidebarCollapsed, saveSidebarCollapsed } from '../../services/storage/storageService';
 import type { AppPage, LoadedPhoto } from '../../types';
 
 interface EditorHeaderActions {
@@ -62,14 +63,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   editorActions,
   children,
 }) => {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    loadSidebarCollapsed()
+  );
   const isMobileEditorActive = activePage === 'editor' && Boolean(currentPhoto);
+  const isMobileFixedViewport = isMobileEditorActive || activePage === 'watermark';
 
   return (
     <div
       className={`${
-        isMobileEditorActive ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } md:h-screen md:overflow-hidden flex flex-col bg-[#F5F3EE] text-[#202020]`}
+        isMobileFixedViewport ? 'h-dvh overflow-hidden' : 'min-h-dvh md:h-dvh md:overflow-hidden'
+      } flex flex-col bg-[#F5F3EE] text-[#202020]`}
     >
       {/* Unified Top Studio Bar */}
       <header className="h-14 bg-white border-b border-[#E6E3DC] px-2.5 sm:px-5 flex items-center justify-between gap-2 shrink-0 sticky top-0 z-30">
@@ -80,17 +84,25 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => onNavigate('home')}
               aria-label="Back to Studio"
-              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-[#202020] hover:bg-[#F5F3EE]"
+              className="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-[#202020] hover:bg-[#F5F3EE]"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
           <button
             type="button"
-            onClick={() => setSidebarCollapsed((c) => !c)}
+            onClick={() =>
+              setSidebarCollapsed((c) => {
+                const next = !c;
+                saveSidebarCollapsed(next);
+                return next;
+              })
+            }
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-md text-[#6E6E68] hover:text-[#202020] hover:bg-[#F5F3EE] transition-colors"
+            className={`hidden ${
+              isMobileEditorActive ? 'lg:inline-flex' : 'md:inline-flex'
+            } items-center justify-center w-8 h-8 rounded-md text-[#6E6E68] hover:text-[#202020] hover:bg-[#F5F3EE] transition-colors`}
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="w-[18px] h-[18px]" />
@@ -102,11 +114,13 @@ export const AppShell: React.FC<AppShellProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2.5 text-left"
+            className={`${
+              isMobileEditorActive ? 'hidden lg:flex' : 'flex'
+            } items-center gap-2.5 text-left min-h-[40px]`}
           >
             <svg
               viewBox="0 0 32 32"
-              className="w-8 h-8 shrink-0"
+              className="w-[28px] h-[28px] shrink-0"
               aria-hidden="true"
             >
               <rect width="32" height="32" rx="6" fill="#252622" />
@@ -169,7 +183,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={editorActions.onUndo}
                 title="Undo (Ctrl+Z)"
                 aria-label="Undo"
-                className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
+                className="inline-flex items-center justify-center h-[44px] md:h-8 min-w-[40px] md:min-w-0 px-2 md:px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -180,7 +194,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={editorActions.onRedo}
                 title="Redo (Ctrl+Y)"
                 aria-label="Redo"
-                className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
+                className="inline-flex items-center justify-center h-[44px] md:h-8 min-w-[40px] md:min-w-0 px-2 md:px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
               >
                 <Redo2 className="w-4 h-4" />
               </button>
@@ -189,7 +203,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 disabled={editorActions.isSaving}
                 onClick={editorActions.onSaveProject}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-50 whitespace-nowrap transition-colors"
+                aria-label="Save Project"
+                className="inline-flex items-center justify-center gap-1.5 h-[44px] md:h-8 min-w-[40px] md:min-w-0 px-2 sm:px-3 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-50 whitespace-nowrap transition-colors"
               >
                 <Save className="w-3.5 h-3.5 text-[#8C9C7B]" />
                 <span className="hidden sm:inline">
@@ -200,7 +215,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={editorActions.onOpenExport}
-                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#252622] text-white text-xs font-medium hover:bg-[#202020] whitespace-nowrap transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-[44px] md:h-8 px-2.5 sm:px-3.5 rounded-md bg-[#252622] text-white text-xs font-medium hover:bg-[#202020] whitespace-nowrap transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export</span>
@@ -208,28 +223,26 @@ export const AppShell: React.FC<AppShellProps> = ({
             </>
           )}
 
-          {!isMobileEditorActive && (
-            <button
-              type="button"
-              onClick={() => onNavigate('settings')}
-              aria-label="Studio Settings"
-              className={`md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border transition-colors ${
-                activePage === 'settings'
-                  ? 'bg-[#F5F3EE] border-[#8C9C7B] text-[#202020]'
-                  : 'bg-white border-[#E6E3DC] text-[#6E6E68]'
-              }`}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            aria-label="Studio Settings"
+            title="Studio Settings"
+            className={`lg:hidden inline-flex items-center justify-center w-[40px] h-[44px] md:w-9 md:h-9 rounded-md border transition-colors ${
+              activePage === 'settings'
+                ? 'bg-[#F5F3EE] border-[#8C9C7B] text-[#202020]'
+                : 'bg-white border-[#E6E3DC] text-[#6E6E68]'
+            }`}
+          >
+            <Settings className="w-4 h-4" />
+          </button>
 
           <button
             type="button"
             onClick={onQuickUpload}
             aria-label={currentPhoto ? 'Upload New Photo' : 'Upload Photo'}
-            className={`${
-              isMobileEditorActive ? 'hidden sm:inline-flex' : 'inline-flex'
-            } items-center gap-1.5 h-9 px-3 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+            title={currentPhoto ? 'Upload New Photo' : 'Upload Photo'}
+            className={`inline-flex items-center justify-center gap-1.5 h-[44px] md:h-9 min-w-[40px] px-2 sm:px-3 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
               activePage === 'editor' && editorActions
                 ? 'border border-[#E6E3DC] bg-white text-[#202020] hover:bg-[#F5F3EE]'
                 : 'bg-[#252622] text-white hover:bg-[#202020]'
@@ -243,10 +256,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </header>
 
-      <div className="flex-1 flex min-h-0">
+      <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Desktop Collapsible Sidebar */}
         <aside
-          className={`hidden md:flex bg-white border-r border-[#E6E3DC] flex-col justify-between py-4 px-2.5 shrink-0 transition-[width] duration-150 ${
+          className={`hidden ${
+            isMobileEditorActive ? 'lg:flex' : 'md:flex'
+          } bg-white border-r border-[#E6E3DC] flex-col justify-between py-4 px-2.5 shrink-0 transition-[width] duration-150 ${
             sidebarCollapsed ? 'w-16' : 'w-52'
           }`}
         >
@@ -264,7 +279,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
                   } gap-3 h-10 rounded-md text-[13px] font-medium transition-colors ${
                     isActive
-                      ? 'bg-[#F5F3EE] text-[#202020] border border-[#E6E3DC]'
+                      ? 'bg-[#F5F3EE] text-[#202020] border border-[#E6E3DC] border-l-2 border-l-[#8C9C7B]'
                       : 'text-[#6E6E68] hover:text-[#202020] hover:bg-[#FAF9F6] border border-transparent'
                   }`}
                 >
@@ -291,8 +306,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Main Content */}
         <main
           className={`flex-1 min-w-0 min-h-0 ${
-            isMobileEditorActive ? 'pb-0 overflow-hidden' : 'pb-16 overflow-y-auto'
-          } md:pb-0 flex flex-col md:overflow-hidden`}
+            isMobileEditorActive
+              ? 'pb-0 overflow-hidden'
+              : activePage === 'watermark'
+              ? 'pb-16 overflow-hidden md:pb-0'
+              : 'pb-16 overflow-y-auto md:pb-0 md:overflow-hidden'
+          } flex flex-col`}
         >
           {children}
         </main>
@@ -312,7 +331,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded text-[10px] font-medium truncate ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 rounded text-[10px] font-medium truncate ${
                   isActive ? 'text-[#202020]' : 'text-[#6E6E68]'
                 }`}
               >

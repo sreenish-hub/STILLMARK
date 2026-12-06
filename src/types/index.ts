@@ -7,7 +7,8 @@ export type AppPage =
   | 'inspector'
   | 'watermark'
   | 'projects'
-  | 'settings';
+  | 'settings'
+  | 'whats-new';
 
 export type TemplateCategory =
   | 'minimal-gallery'
@@ -18,6 +19,21 @@ export type TemplateCategory =
   | 'cinematic'
   | 'social-media'
   | 'creative-frames';
+
+export type TemplatePersonality =
+  | 'Ultra-Minimal'
+  | 'Luxury Editorial'
+  | 'Analog Film'
+  | 'Street Photography'
+  | 'Cinematic'
+  | 'Contemporary'
+  | 'Vintage'
+  | 'Brutalist'
+  | 'Japanese-Inspired Minimalism'
+  | 'Technical Camera Aesthetics'
+  | 'Experimental Typography'
+  | 'Typography & Editorial'
+  | 'Classic Archive';
 
 export type AspectRatioPreset =
   | 'original'
@@ -49,7 +65,43 @@ export type FrameLayoutMode =
   | 'nikon-dual-strip'
   | 'leica-red-bar'
   | 'alpha-left-badge'
-  | 'editorial-side-table';
+  | 'editorial-side-table'
+  | 'wetzlar-mat'
+  | 'cereal-whisper'
+  | 'aperture-monograph'
+  | 'gothenburg-studio'
+  | 'magnum-contact-sheet'
+  | 'gate-120-vnotch'
+  | 'rebate-35mm-dx'
+  | 'lightbox-slide-mount'
+  | 'street-28mm-snap'
+  | 'darkroom-silver-print'
+  | 'anamorphic-slate'
+  | 'nocturne-800t'
+  | 'frosted-glass-pill'
+  | 'chroma-strip'
+  | 'quartz-94-imprint'
+  | 'steidl-diary'
+  | 'brutalist-proof-grid'
+  | 'apartamento-zine'
+  | 'washi-hanko'
+  | 'mack-silence'
+  | 'lens-barrel-spec'
+  | 'geo-telemetry'
+  | 'side-rail-plaque'
+  | 'overprint-kinetic'
+  | 'circular-aperture-seal'
+  | 'pure-optical-mat'
+  | 'instant-polaroid'
+  | 'sprocket-rocket-bleed'
+  | 'kodak-box-strip'
+  | 'magnum-provenance'
+  | 'foam-boxed-spread'
+  | 'helions-colophon'
+  | 'paris-staircase'
+  | 'polaroid-monograph'
+  | 'vsco-diptych-gallery'
+  | 'quiet-kind-of-green';
 
 export type BrandBadgeStyle =
   | 'none'
@@ -73,6 +125,7 @@ export type MetadataFieldKey =
   | 'dateTaken'
   | 'dimensions'
   | 'location'
+  | 'filmStock'
   | 'customNote';
 
 export interface ExifMetadata {
@@ -146,10 +199,20 @@ export interface FrameSettings {
   logoAlignment: 'left' | 'center' | 'right';
   innerGap: number;
   alignment: 'left' | 'center' | 'right';
+  accentColor?: string;
+  darkModeSafeMatte?: boolean;
+  outerHairline?: boolean;
+  innerKeyline?: boolean;
+  slideMountTone?: 'ivory' | 'charcoal';
+  filmStripMode?: 'single' | 'diptych' | 'contact-3';
+  carouselMode?: boolean;
+  quartzColor?: string;
+  matteSource?: 'preset' | 'photo-muted';
 }
 
 export interface MetadataTypographySettings {
   fontFamily: FontFamilyOption;
+  fontVariant?: 'default' | 'grotesk' | 'typewriter';
   fontSize: number;
   autoContrast?: boolean;
   textColor: string;
@@ -161,6 +224,7 @@ export interface MetadataTypographySettings {
   showLabels: boolean;
   showCameraBadge: boolean;
   includeLocation: boolean;
+  focalLengthMode?: 'physical' | 'equivalent35mm';
   photographerName: string;
   secondaryCredit?: string;
   showPhotographerCredit?: boolean;
@@ -170,7 +234,39 @@ export interface MetadataTypographySettings {
   signatureColor?: string;
   signatureAlignment?: 'auto' | 'left' | 'center' | 'right';
   locationLabel: string;
+  filmStock?: string;
+  plateNumber?: string;
+  monogram?: string;
+  hankoText?: string;
+  kelvinNote?: string;
+  editorialOverlay?: EditorialOverlaySettings;
   fields: MetadataFieldConfig[];
+}
+
+export interface EditorialOverlaySettings {
+  heading: string;
+  paragraph: string;
+  position:
+    | 'auto'
+    | 'top-left'
+    | 'top-center'
+    | 'upper-right'
+    | 'center'
+    | 'lower-left';
+  alignment: 'left' | 'center' | 'right';
+  headingSize: number;
+  paragraphSize: number;
+}
+
+export interface PhotographerIdentityPreset {
+  photographerName: string;
+  secondaryCredit: string;
+  monogram: string;
+  hankoText: string;
+  filmStock: string;
+  locationLabel: string;
+  focalLengthMode: 'physical' | 'equivalent35mm';
+  darkModeSafeMatte: boolean;
 }
 
 export type WatermarkPosition =
@@ -193,6 +289,7 @@ export interface WatermarkSettings {
   customY: number; // 0..100 %
   fontFamily: FontFamilyOption;
   fontSize: number;
+  autoContrast?: boolean;
   color: string;
   opacity: number; // 0..1
   letterSpacing: number;
@@ -211,6 +308,53 @@ export interface ExportSettings {
   customWidth: number;
   customHeight: number;
   filenamePrefix: string;
+  preserveExif?: boolean;
+  seamlessCarouselSlides?: boolean;
+}
+
+export interface TextLayerShadow {
+  enabled: boolean;
+  blur: number;
+  opacity: number;
+  offsetY: number;
+}
+
+export interface TextLayerOpenType {
+  ligatures?: boolean;
+  swash?: boolean;
+  stylisticAlternates?: boolean;
+  smallCaps?: boolean;
+  decorativeInitial?: boolean;
+}
+
+export interface TextLayer {
+  id: string;
+  name: string;
+  text: string;
+  fontId: string;
+  fontWeight: number;
+  italic: boolean;
+  fontSize: number; // relative to 1000-unit canvas base
+  color: string;
+  opacity: number; // 0..1
+  letterSpacing: number; // px at 1000-unit base
+  lineHeight: number; // 0.9..2.4
+  alignment: 'left' | 'center' | 'right';
+  rotation: number; // -180..180 deg
+  x: number; // 0..100 % of canvas width
+  y: number; // 0..100 % of canvas height
+  maxWidth: number; // 15..95 % of canvas width
+  shadow: TextLayerShadow;
+  openType?: TextLayerOpenType;
+}
+
+export interface TextStudioPreset {
+  id: string;
+  number?: string;
+  name: string;
+  subtitle: string;
+  isCustom?: boolean;
+  layers: Omit<TextLayer, 'id'>[];
 }
 
 export interface EditorState {
@@ -220,15 +364,38 @@ export interface EditorState {
   metadata: MetadataTypographySettings;
   watermark: WatermarkSettings;
   exportSettings: ExportSettings;
+  /** Template-scoped typography layers (reset/restored per template) */
+  templateTextLayers?: TextLayer[];
+  /** Per-template saved typography edits so switching away & back preserves user edits */
+  templateTypographyCache?: Record<string, TextLayer[]>;
+  /** Universal user-created Text Studio layers (independent of template) */
+  textLayers?: TextLayer[];
+  /** Toggle visibility of universal Text Studio layers without deleting them */
+  showUniversalTextLayers?: boolean;
 }
+
+export type TypographyTemplateKind =
+  | 'poetic'
+  | 'cinema'
+  | 'editorial'
+  | 'calligraphy'
+  | 'poster'
+  | 'letter'
+  | 'credits';
 
 export interface TemplateConfig {
   id: string;
+  templateNumber?: string;
   name: string;
   description: string;
   category: TemplateCategory;
+  personality?: TemplatePersonality;
+  tier?: 'flagship' | 'curated' | 'classic';
+  bestFor?: 'portrait' | 'landscape' | 'wide' | 'square' | 'night' | 'any';
   isCustom?: boolean;
   isFavorite?: boolean;
+  typographyKind?: TypographyTemplateKind;
+  defaultTextLayers?: Omit<TextLayer, 'id'>[];
   frame: FrameSettings;
   metadata: Omit<MetadataTypographySettings, 'fields'> & {
     visibleKeys: MetadataFieldKey[];
@@ -264,11 +431,88 @@ export interface SavedProject {
   editorState: EditorState;
 }
 
+export type AppTheme = 'light' | 'matte-black';
+
 export interface AppSettings {
+  theme?: AppTheme;
   defaultExportFormat: 'image/png' | 'image/jpeg';
   defaultJpegQuality: number;
   defaultExportScale: 1 | 2;
   autoExtractExif: boolean;
   defaultTemplateId: string;
   defaultPhotographerName: string;
+}
+
+export type FeedbackRating = 1 | 2 | 3 | 4 | 5;
+export type FeedbackDeviceCategory = 'mobile' | 'tablet' | 'desktop';
+
+export interface FeedbackDraft {
+  rating: FeedbackRating | 0;
+  message?: string;
+  name?: string;
+  email?: string;
+}
+
+export interface FeedbackSubmission {
+  id: string;
+  rating: FeedbackRating;
+  message?: string;
+  name?: string;
+  email?: string;
+  appVersion: string;
+  deviceCategory: FeedbackDeviceCategory;
+  timestamp: string;
+}
+
+export interface FeedbackTriggerState {
+  version: 1;
+  successfulExports: number;
+  pendingInvite: boolean;
+  dismissedUntil: number | null;
+  dismissedVersion: string | null;
+  submittedUntil: number | null;
+  submittedVersion: string | null;
+  lastAppVersion: string | null;
+  lastPromptedAt: number | null;
+}
+
+export interface FeedbackDiagnostics {
+  appVersion: string;
+  successfulExports: number;
+  exportThreshold: number;
+  pendingInvite: boolean;
+  dismissedUntil: string | null;
+  dismissedVersion: string | null;
+  submittedUntil: string | null;
+  submittedVersion: string | null;
+  lastAppVersion: string | null;
+  isEligible: boolean;
+  ineligibleReason:
+    | 'eligible'
+    | 'below-export-threshold'
+    | 'dismissed-cooldown'
+    | 'submitted-cooldown';
+  reasonDetail: string;
+}
+
+export interface ReleaseNoteItem {
+  title: string;
+  description: string;
+}
+
+export interface ReleaseNoteEntry {
+  version: string;
+  releaseDate: string;
+  title: string;
+  introduction: string;
+  features: ReleaseNoteItem[];
+  improvements: ReleaseNoteItem[];
+  fixes: ReleaseNoteItem[];
+}
+
+export interface ReleaseAnnouncementState {
+  version: 1;
+  lastAcknowledgedVersion: string | null;
+  dismissedVersion: string | null;
+  updatedAt: number;
 }

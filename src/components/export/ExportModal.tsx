@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BRAND } from '../../config/brand';
 import { getBrandSvgImage } from '../../data/brands/cameraBrands';
 import {
+  exportCarouselSlidesToBlobs,
   exportCompositionToBlob,
   isDarkHex,
   resolveEffectiveBrandId,
@@ -19,6 +20,7 @@ interface ExportModalProps {
   state: EditorState;
   logoImage: HTMLImageElement | null;
   onUpdateExportSettings: (patch: Partial<ExportSettings>) => void;
+  onExportSuccess?: () => void;
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({
@@ -29,13 +31,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   state,
   logoImage,
   onUpdateExportSettings,
+  onExportSuccess,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [blobResult, setBlobResult] = useState<Blob | null>(null);
+  const [exportedFileSize, setExportedFileSize] = useState<number | null>(null);
+  const [exportStatusNote, setExportStatusNote] = useState<string | null>(null);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isExportingCarousel, setIsExportingCarousel] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -78,7 +84,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           ? await getBrandSvgImage(resolvedBrand, isDark)
           : null;
 
-        const res = await exportCompositionToBlob(img, exif, state, logoImage, brandLogoImage);
+        const res = await exportCompositionToBlob(
+          img,
+          exif,
+          state,
+          logoImage,
+          brandLogoImage,
+          photo.file,
+          { previewOnly: true, sourceMimeType: photo.mimeType }
+        );
         createdUrl = res.previewUrl;
         if (cancelled) {
           URL.revokeObjectURL(res.previewUrl);
@@ -88,11 +102,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           if (prev) URL.revokeObjectURL(prev);
           return res.previewUrl;
         });
-        setBlobResult(res.blob);
+        setExportedFileSize(null);
+        setExportStatusNote(null);
         setDimensions({ width: res.width, height: res.height });
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Export rendering failed.');
+          setError(err instanceof Error ? err.message : 'Export preview rendering failed.');
         }
       } finally {
         if (!cancelled) setIsGenerating(false);
@@ -108,27 +123,138 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   }, [
     isOpen,
     photo.objectUrl,
+    photo.mimeType,
     exif,
     state,
     logoImage,
   ]);
 
-  const handleDownload = () => {
-    if (!blobResult) return;
-    const ext = state.exportSettings.format === 'image/png' ? 'png' : 'jpg';
-    const baseName = photo.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9-_]+/g, '-');
-    const prefix = state.exportSettings.filenamePrefix.trim() || 'stillmark';
-    const fileName = `${prefix}-${baseName}.${ext}`;
+  const handleDownload = async () => {
+    setIsExporting(true);
+    setError(null);
+    setDownloaded(false);
+    try {
+      // Yield one frame so the progress indicator paints before full-resolution encoding
+      await new Promise((resolve) => setTimeout(resolve, 16));
 
-    const url = URL.createObjectURL(blobResult);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setDownloaded(true);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Failed to load source image for export.'));
+        el.src = photo.objectUrl;
+      });
+
+      const resolvedBrand = resolveEffectiveBrandId(
+        state.frame.brandLogoId,
+        state.frame.brandBadge,
+        exif,
+        state.metadata.fields.find((f) => f.key === 'camera')?.customValue
+      );
+      const isDark =
+        state.frame.layout === 'editorial-overlay' ||
+        state.frame.layout === 'cinematic-caption' ||
+        state.frame.backgroundTexture === 'blur-backdrop' ||
+        isDarkHex(state.frame.backgroundColor);
+
+      const brandLogoImage = resolvedBrand
+        ? await getBrandSvgImage(resolvedBrand, isDark)
+        : null;
+
+      const res = await exportCompositionToBlob(
+        img,
+        exif,
+        state,
+        logoImage,
+        brandLogoImage,
+        photo.file,
+        { previewOnly: false, sourceMimeType: photo.mimeType }
+      );
+
+      const ext = state.exportSettings.format === 'image/png' ? 'png' : 'jpg';
+      const baseName = photo.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9-_]+/g, '-');
+      const prefix = state.exportSettings.filenamePrefix.trim() || 'stillmark';
+      const fileName = `${prefix}-${baseName}.${ext}`;
+
+      const a = document.createElement('a');
+      a.href = res.previewUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(res.previewUrl), 1500);
+
+      setDimensions({ width: res.width, height: res.height });
+      setExportedFileSize(res.blob.size);
+      if (state.exportSettings.format === 'image/jpeg' && state.exportSettings.preserveExif !== false) {
+        if (res.exifPreserved && res.iccPreserved) {
+          setExportStatusNote('EXIF + compatible ICC profile preserved');
+        } else if (res.exifPreserved) {
+          setExportStatusNote(`EXIF preserved (${res.colorSpace.toUpperCase()} output)`);
+        } else {
+          setExportStatusNote('No source EXIF segments found');
+        }
+      } else {
+        setExportStatusNote(null);
+      }
+      setDownloaded(true);
+      onExportSuccess?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Export failed.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const isCarouselTemplate =
+    state.frame.layout === 'circular-aperture-seal' && Boolean(state.frame.carouselMode);
+
+  const handleDownloadCarouselSlides = async () => {
+    setIsExportingCarousel(true);
+    setError(null);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Failed to load source image for carousel export.'));
+        el.src = photo.objectUrl;
+      });
+      const resolvedBrand = resolveEffectiveBrandId(
+        state.frame.brandLogoId,
+        state.frame.brandBadge,
+        exif,
+        state.metadata.fields.find((f) => f.key === 'camera')?.customValue
+      );
+      const isDark = isDarkHex(state.frame.backgroundColor);
+      const brandLogoImage = resolvedBrand ? await getBrandSvgImage(resolvedBrand, isDark) : null;
+      const slides = await exportCarouselSlidesToBlobs(
+        img,
+        exif,
+        state,
+        logoImage,
+        brandLogoImage,
+        photo.file,
+        photo.mimeType
+      );
+      const ext = state.exportSettings.format === 'image/png' ? 'png' : 'jpg';
+      const baseName = photo.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9-_]+/g, '-');
+      const prefix = state.exportSettings.filenamePrefix.trim() || 'stillmark';
+
+      slides.forEach((slide, idx) => {
+        const a = document.createElement('a');
+        a.href = slide.previewUrl;
+        a.download = `${prefix}-${baseName}-slide-${idx + 1}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(slide.previewUrl), 1500);
+      });
+      setDownloaded(true);
+      onExportSuccess?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Carousel slide export failed.');
+    } finally {
+      setIsExportingCarousel(false);
+    }
   };
 
   return (
@@ -152,19 +278,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   Preview final composition and download high-resolution file
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close export modal"
-                className="p-1.5 rounded text-[#777772] hover:text-[#202020] hover:bg-[#F5F3EE]"
-              >
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close export modal"
+                  className="w-[40px] h-[40px] inline-flex items-center justify-center rounded text-[#777772] hover:text-[#202020] hover:bg-[#F5F3EE]"
+                >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto flex-1 min-h-0">
               {/* Preview */}
-              <div className="bg-[#F5F3EE] border border-[#E6E3DC] rounded-md p-4 flex flex-col items-center justify-center min-h-[240px]">
+              <div className="stillmark-stage-bg border border-[#E6E3DC] rounded-md p-4 flex flex-col items-center justify-center min-h-[240px]">
                 {isGenerating ? (
                   <div className="flex flex-col items-center gap-2 text-xs text-[#777772]">
                     <RefreshCw className="w-5 h-5 animate-spin text-[#8C9C7B]" />
@@ -176,15 +302,22 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <img
                     src={previewUrl}
                     alt="Final export preview"
-                    className="max-h-56 w-auto object-contain border border-[#D8D4CB]"
+                    className="max-h-56 w-auto object-contain stillmark-frame-shadow"
                   />
                 ) : null}
 
-                {dimensions && blobResult && !isGenerating && (
+                {dimensions && !isGenerating && (
                   <div className="mt-3 text-[11px] font-mono text-[#777772] flex items-center gap-3">
-                    <span>{dimensions.width} × {dimensions.height} px</span>
-                    <span>·</span>
-                    <span>{formatFileSize(blobResult.size)}</span>
+                    <span>
+                      {exportedFileSize !== null ? 'Exported:' : 'Export target:'}{' '}
+                      {dimensions.width} × {dimensions.height} px
+                    </span>
+                    {exportedFileSize !== null && (
+                      <>
+                        <span>·</span>
+                        <span>{formatFileSize(exportedFileSize)}</span>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -201,7 +334,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         key={fmt}
                         type="button"
                         onClick={() => onUpdateExportSettings({ format: fmt })}
-                        className={`py-2 px-3 rounded border text-xs font-medium transition-colors ${
+                        className={`min-h-[40px] py-2 px-3 rounded border text-xs font-medium transition-colors ${
                           state.exportSettings.format === fmt
                             ? 'bg-[#252622] text-white border-[#252622]'
                             : 'bg-white text-[#202020] border-[#E6E3DC] hover:bg-[#F5F3EE]'
@@ -242,9 +375,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
-                        { id: 1, label: '1× (Std)' },
-                        { id: 2, label: '2× (High)' },
-                        { id: 'original', label: 'Original' },
+                        { id: 1, label: '1× (1800px)' },
+                        { id: 2, label: '2× (3600px)' },
+                        { id: 'original', label: 'Native' },
                       ] as const
                     ).map((s) => (
                       <button
@@ -253,7 +386,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         onClick={() =>
                           onUpdateExportSettings({ scale: s.id, useCustomDimensions: false })
                         }
-                        className={`py-2 px-2 rounded border text-xs font-medium transition-colors ${
+                        className={`min-h-[40px] py-2 px-2 rounded border text-xs font-medium transition-colors ${
                           !state.exportSettings.useCustomDimensions &&
                           state.exportSettings.scale === s.id
                             ? 'bg-[#252622] text-white border-[#252622]'
@@ -264,6 +397,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       </button>
                     ))}
                   </div>
+                  <p className="text-[10px] text-[#777772] mt-1.5">
+                    Preview renders at 900px for speed. Native exports at your photo&apos;s framed source proportions (capped at 4096 px max).
+                  </p>
                 </div>
 
                 {state.exportSettings.format === 'image/png' && (
@@ -339,40 +475,78 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   />
                 </div>
 
+                {state.exportSettings.format === 'image/jpeg' && photo.mimeType === 'image/jpeg' && (
+                  <label className="flex items-center justify-between text-xs pt-1">
+                    <span className="text-[#202020]">Preserve Original EXIF &amp; Color Profile</span>
+                    <input
+                      type="checkbox"
+                      checked={state.exportSettings.preserveExif !== false}
+                      onChange={(e) =>
+                        onUpdateExportSettings({ preserveExif: e.target.checked })
+                      }
+                      className="accent-[#8C9C7B] w-4 h-4"
+                    />
+                  </label>
+                )}
+
                 <div className="p-2.5 rounded bg-[#F5F3EE] border border-[#E6E3DC] flex items-start gap-2 text-[11px] text-[#777772]">
                   <Info className="w-3.5 h-3.5 text-[#8C9C7B] shrink-0 mt-0.5" />
                   <span>
-                    Canvas export generates a newly rendered image file and does not embed original EXIF tags. Your original file remains untouched.
+                    {state.exportSettings.format === 'image/jpeg' &&
+                    photo.mimeType === 'image/jpeg' &&
+                    state.exportSettings.preserveExif !== false
+                      ? 'Original JPEG EXIF metadata is preserved on export. Compatible ICC profiles matching the output color space are retained; incompatible profiles are omitted to prevent color shifts.'
+                      : 'Canvas export generates a newly rendered image file. Your original file remains untouched.'}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-[#FAF9F6] border-t border-[#E6E3DC] flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#FAF9F6] border-t border-[#E6E3DC] flex items-center justify-between gap-2 flex-wrap">
               <div className="text-xs">
                 {downloaded && (
                   <span className="inline-flex items-center gap-1.5 text-[#8C9C7B] font-medium">
                     <CheckCircle2 className="w-4 h-4" />
-                    Export downloaded
+                    {exportStatusNote ? `Export downloaded · ${exportStatusNote}` : 'Export downloaded'}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-2 rounded border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE]"
+                  className="min-h-[40px] px-3.5 py-2 rounded border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE]"
                 >
                   Cancel
                 </button>
+                {isCarouselTemplate && (
+                  <button
+                    type="button"
+                    disabled={isGenerating || isExporting || isExportingCarousel}
+                    onClick={handleDownloadCarouselSlides}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-[#252622] bg-white text-[#202020] text-xs font-medium hover:bg-[#F5F3EE] disabled:opacity-50 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    {isExportingCarousel ? 'Slicing...' : 'Export 2 Carousel Slides'}
+                  </button>
+                )}
                 <button
                   type="button"
-                  disabled={isGenerating || !blobResult}
+                  disabled={isGenerating || isExporting || !previewUrl}
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#252622] text-white text-xs font-medium hover:bg-[#202020] disabled:opacity-50 transition-colors"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#8C9C7B] text-white text-xs font-medium hover:bg-[#7A8A6A] disabled:opacity-50 transition-colors"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  Download {state.exportSettings.format === 'image/png' ? 'PNG' : 'JPEG'}
+                  {isExporting ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      Rendering {dimensions ? `${dimensions.width}×${dimensions.height}` : ''}...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      Download {state.exportSettings.format === 'image/png' ? 'PNG' : 'JPEG'}
+                    </>
+                  )}
                 </button>
               </div>
             </div>

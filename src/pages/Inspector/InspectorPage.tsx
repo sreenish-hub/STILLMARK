@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Camera, MapPin, ShieldAlert, List, Grid } from 'lucide-react';
+import { StudioPageHeader } from '../../components/common/StudioUI';
 import { PhotoUploadZone } from '../../components/upload/PhotoUploadZone';
 import { formatCameraDisplay } from '../../services/exif/exifService';
 import { formatFileSize } from '../../services/image/imageLoader';
@@ -33,7 +34,7 @@ export const InspectorPage: React.FC<InspectorPageProps> = ({
         { label: 'Lens Make', value: exif.lensMake },
         { label: 'Aperture', value: exif.aperture },
         { label: 'Shutter Speed', value: exif.shutterSpeed },
-        { label: 'ISO', value: exif.iso },
+        { label: 'ISO', value: exif.iso ? exif.iso.replace(/^ISO\s+/i, '') : null },
         { label: 'Focal Length', value: exif.focalLength },
         { label: '35mm Equiv.', value: exif.focalLength35mm },
         { label: 'Exposure Comp', value: exif.exposureCompensation },
@@ -52,48 +53,46 @@ export const InspectorPage: React.FC<InspectorPageProps> = ({
   return (
     <div className="flex-1 overflow-y-auto p-5 sm:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-3xl text-[#202020]">EXIF Inspector</h1>
-            <p className="text-xs text-[#777772] mt-1">
-              Inspect embedded camera, lens, and exposure metadata locally in your browser.
-            </p>
-          </div>
-
-          {photo && (
-            <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-md border border-[#E6E3DC] bg-white p-0.5">
+        <StudioPageHeader
+          eyebrow="LOCAL METADATA"
+          title="EXIF Inspector"
+          description="Inspect embedded camera, lens, and exposure metadata locally in your browser."
+          actions={
+            photo ? (
+              <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-md border border-[#E6E3DC] bg-white p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('simple')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+                      viewMode === 'simple' ? 'bg-[#8C9C7B] text-white' : 'text-[#777772]'
+                    }`}
+                  >
+                    <Grid className="w-3.5 h-3.5" />
+                    Simple
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('detailed')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+                      viewMode === 'detailed' ? 'bg-[#8C9C7B] text-white' : 'text-[#777772]'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    Detailed
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setViewMode('simple')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium ${
-                    viewMode === 'simple' ? 'bg-[#252622] text-white' : 'text-[#777772]'
-                  }`}
+                  onClick={onOpenInEditor}
+                  className="px-3.5 py-1.5 rounded-md bg-[#8C9C7B] text-white text-xs font-medium hover:bg-[#7A8A6A]"
                 >
-                  <Grid className="w-3.5 h-3.5" />
-                  Simple
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('detailed')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium ${
-                    viewMode === 'detailed' ? 'bg-[#252622] text-white' : 'text-[#777772]'
-                  }`}
-                >
-                  <List className="w-3.5 h-3.5" />
-                  Detailed
+                  Frame Photo
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={onOpenInEditor}
-                className="px-3.5 py-1.5 rounded-md bg-[#8C9C7B] text-white text-xs font-medium hover:bg-[#7b8b6a]"
-              >
-                Frame Photo
-              </button>
-            </div>
-          )}
-        </div>
+            ) : undefined
+          }
+        />
 
         <PhotoUploadZone
           currentPhoto={photo}
@@ -107,7 +106,7 @@ export const InspectorPage: React.FC<InspectorPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Image Preview */}
             <div className="lg:col-span-4 bg-white border border-[#E6E3DC] rounded-lg p-4 space-y-3 self-start">
-              <div className="aspect-[4/3] bg-[#F5F3EE] border border-[#E6E3DC] rounded overflow-hidden flex items-center justify-center">
+              <div className="aspect-[4/3] stillmark-stage-bg border border-[#E6E3DC] rounded overflow-hidden flex items-center justify-center">
                 <img
                   src={photo.objectUrl}
                   alt={photo.name}

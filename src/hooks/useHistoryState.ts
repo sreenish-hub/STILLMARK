@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 const MAX_HISTORY = 40;
 
@@ -15,6 +15,9 @@ export function useHistoryState<T>(initialState: T) {
     future: [],
   });
 
+  const batchSnapshotRef = useRef<T | null>(null);
+  const inBatchRef = useRef(false);
+
   const set = useCallback((nextOrUpdater: T | ((prev: T) => T), recordHistory = true) => {
     setHistory((curr) => {
       const next =
@@ -24,7 +27,7 @@ export function useHistoryState<T>(initialState: T) {
 
       if (Object.is(next, curr.present)) return curr;
 
-      if (!recordHistory) {
+      if (!recordHistory || inBatchRef.current) {
         return { ...curr, present: next };
       }
 
@@ -36,7 +39,35 @@ export function useHistoryState<T>(initialState: T) {
     });
   }, []);
 
+  const beginBatch = useCallback(() => {
+    if (inBatchRef.current) return;
+    inBatchRef.current = true;
+    setHistory((curr) => {
+      batchSnapshotRef.current = curr.present;
+      return curr;
+    });
+  }, []);
+
+  const endBatch = useCallback(() => {
+    if (!inBatchRef.current) return;
+    inBatchRef.current = false;
+    setHistory((curr) => {
+      const snapshot = batchSnapshotRef.current;
+      batchSnapshotRef.current = null;
+      if (snapshot === null || Object.is(snapshot, curr.present)) {
+        return curr;
+      }
+      return {
+        past: [...curr.past.slice(-(MAX_HISTORY - 1)), snapshot],
+        present: curr.present,
+        future: [],
+      };
+    });
+  }, []);
+
   const undo = useCallback(() => {
+    inBatchRef.current = false;
+    batchSnapshotRef.current = null;
     setHistory((curr) => {
       if (curr.past.length === 0) return curr;
       const previous = curr.past[curr.past.length - 1];
@@ -49,6 +80,8 @@ export function useHistoryState<T>(initialState: T) {
   }, []);
 
   const redo = useCallback(() => {
+    inBatchRef.current = false;
+    batchSnapshotRef.current = null;
     setHistory((curr) => {
       if (curr.future.length === 0) return curr;
       const next = curr.future[0];
@@ -61,6 +94,8 @@ export function useHistoryState<T>(initialState: T) {
   }, []);
 
   const resetHistory = useCallback((newState: T) => {
+    inBatchRef.current = false;
+    batchSnapshotRef.current = null;
     setHistory({
       past: [],
       present: newState,
@@ -71,6 +106,8 @@ export function useHistoryState<T>(initialState: T) {
   return {
     state: history.present,
     setState: set,
+    beginBatch,
+    endBatch,
     undo,
     redo,
     resetHistory,

@@ -1,6 +1,21 @@
-import { CAMERA_BRANDS, detectCameraBrand, type CameraBrandId } from '../../data/brands/cameraBrands';
-import { formatCameraDisplay, getMetadataFieldValue } from '../exif/exifService';
-import { resolveCanvasSemanticColors } from '../../utils/colorContrast';
+import { detectCameraBrand, type CameraBrandId } from '../../data/brands/cameraBrands.ts';
+import { formatCameraDisplay, getMetadataFieldValue } from '../exif/exifService.ts';
+import {
+  isJpegMimeType,
+  preserveJpegExifOnExportWithDetails,
+  type CanvasOutputColorSpace,
+} from '../exif/jpegExifPreserver.ts';
+import { resolveCanvasSemanticColors } from '../../utils/colorContrast.ts';
+import { drawOpticalBrandMark, resolveCanvasFontFamily } from './canvasPrimitives.ts';
+import {
+  NEW_LAYOUT_MODES,
+  computeNewLayoutPhotoBox,
+  renderNewLayoutUnderlay,
+  renderNewTemplateLayout,
+  resolveEffectiveBackgroundForMatte,
+} from './newTemplateLayouts.ts';
+import { drawTextLayers } from './textLayerRenderer.ts';
+import { ensureTextLayerFontsLoaded } from '../../data/fonts/textStudioFonts.ts';
 import type {
   AspectRatioPreset,
   BrandBadgeStyle,
@@ -9,16 +24,11 @@ import type {
   FontFamilyOption,
 } from '../../types';
 
-function resolveFontFamily(option: FontFamilyOption): string {
-  switch (option) {
-    case 'serif':
-      return '"Instrument Serif", Georgia, serif';
-    case 'mono':
-      return '"JetBrains Mono", ui-monospace, monospace';
-    case 'sans':
-    default:
-      return '"Inter", -apple-system, BlinkMacSystemFont, sans-serif';
-  }
+function resolveFontFamily(
+  option: FontFamilyOption,
+  variant: 'default' | 'grotesk' | 'typewriter' = 'default'
+): string {
+  return resolveCanvasFontFamily(option, variant);
 }
 
 function getAspectRatioValue(
@@ -71,12 +81,18 @@ export function isDarkHex(hex: string): boolean {
 export function resolveEffectiveBrandId(
   brandLogoId: CameraBrandId | undefined,
   brandBadge: BrandBadgeStyle,
-  exif: ExifMetadata
+  exif: ExifMetadata,
+  editedCameraName?: string | null
 ): Exclude<CameraBrandId, 'auto' | 'none'> | null {
   if (brandLogoId === 'none') return null;
   if (brandLogoId && brandLogoId !== 'auto') return brandLogoId;
 
-  // Auto-detect from actual EXIF Make/Model only
+  // If user manually edited the camera model field, derive brand from the edited text first
+  if (editedCameraName && editedCameraName.trim()) {
+    return detectCameraBrand(editedCameraName, editedCameraName);
+  }
+
+  // Otherwise auto-detect from actual EXIF Make/Model
   if (exif.cameraMake || exif.cameraModel) {
     return detectCameraBrand(exif.cameraMake, exif.cameraModel);
   }
@@ -104,6 +120,17 @@ export function computeOutputDimensions(
     };
   }
 
+  const { frame } = state;
+
+  // Seamless 2-Slide Carousel (2160 x 1440 = two continuous 1080 x 1440 3:4 tiles)
+  if (frame.layout === 'circular-aperture-seal' && frame.carouselMode) {
+    const w = isExport ? 2160 : Math.max(900, targetBaseWidth);
+    return {
+      width: w,
+      height: Math.round((w * 2) / 3),
+    };
+  }
+
   const scaleFactor =
     isExport && state.exportSettings.scale === 'original'
       ? Math.max(1, effW / Math.max(1, targetBaseWidth))
@@ -112,7 +139,6 @@ export function computeOutputDimensions(
       : 1;
 
   const baseW = Math.round(targetBaseWidth * scaleFactor);
-  const { frame } = state;
 
   let width = baseW;
   let height: number;
@@ -130,8 +156,28 @@ export function computeOutputDimensions(
     const isSide =
       frame.layout === 'side-column' ||
       frame.layout === 'editorial-side-table' ||
-      frame.layout === 'side-panel';
-    const colWidth = isSide ? Math.max(200 * unit, baseW * 0.31) + gap : 0;
+      frame.layout === 'side-panel' ||
+      frame.layout === 'aperture-monograph' ||
+      frame.layout === 'side-rail-plaque' ||
+      frame.layout === 'washi-hanko' ||
+      frame.layout === 'kodak-box-strip' ||
+      frame.layout === 'foam-boxed-spread' ||
+      frame.layout === 'polaroid-monograph';
+
+    const colWidth =
+      frame.layout === 'aperture-monograph'
+        ? Math.max(220 * unit, baseW * 0.30) + gap
+        : frame.layout === 'side-rail-plaque'
+        ? Math.max(150 * unit, baseW * 0.19) + gap
+        : frame.layout === 'washi-hanko' || frame.layout === 'kodak-box-strip'
+        ? Math.max(115 * unit, baseW * 0.145) + gap
+        : frame.layout === 'polaroid-monograph'
+        ? Math.max(92 * unit, baseW * 0.145)
+        : frame.layout === 'foam-boxed-spread'
+        ? Math.max(46 * unit, baseW * 0.065)
+        : isSide
+        ? Math.max(200 * unit, baseW * 0.31) + gap
+        : 0;
 
     const photoW = Math.max(100, baseW - padL - padR - colWidth);
     const photoH = Math.round(photoW / (effW / effH));
@@ -257,38 +303,6 @@ function drawFilmSprockets(
   ctx.restore();
 }
 
-const COLORED_BRAND_LOGOS = new Set<string>([
-  'leica',
-  'fujifilm',
-  'google-pixel',
-  'canon',
-  'kodak',
-  'polaroid',
-  'zeiss',
-  'ricoh',
-  'tamron',
-  'tokina',
-  'laowa',
-  'konica-minolta',
-  'xiaomi',
-  'huawei',
-  'oppo',
-  'realme',
-  'iqoo',
-  'redmi',
-  'poco',
-  'tecno',
-  'infinix',
-  'asus',
-  'nokia',
-  'lava',
-  'micromax',
-  'red-digital-cinema',
-  'gopro',
-  'insta360',
-  'blackmagic-design',
-]);
-
 function drawFittedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -344,45 +358,58 @@ function drawResolvedBrand(
   maxW?: number,
   maxH?: number
 ) {
-  if (!brandId) return;
-  const def = CAMERA_BRANDS[brandId];
-  if (!def) return;
+  drawOpticalBrandMark(
+    ctx,
+    brandId,
+    brandLogoImage,
+    displayMode,
+    cx,
+    cy,
+    size,
+    inkColor,
+    unit,
+    maxW,
+    maxH
+  );
+}
 
-  ctx.save();
-  const showLogo = (displayMode === 'logo' || displayMode === 'both') && brandLogoImage !== null;
-  const showText = displayMode === 'text' || displayMode === 'both' || !brandLogoImage;
-
-  const boxMaxW = maxW ?? size * 4.5;
-  const boxMaxH = maxH ?? size * 1.65;
-
-  if (showLogo && brandLogoImage) {
-    const natW = Math.max(1, brandLogoImage.naturalWidth);
-    const natH = Math.max(1, brandLogoImage.naturalHeight);
-    const scale = Math.min(boxMaxW / natW, boxMaxH / natH);
-    const drawW = natW * scale;
-    const drawH = natH * scale;
-    const logoCy = showText && displayMode === 'both' ? cy - drawH * 0.25 : cy;
-
-    const isLightInk = !isDarkHex(inkColor);
-    if (isLightInk && !COLORED_BRAND_LOGOS.has(brandId) && 'filter' in ctx) {
-      ctx.filter = 'invert(1) brightness(1.15)';
-    }
-    ctx.drawImage(brandLogoImage, cx - drawW / 2, logoCy - drawH / 2, drawW, drawH);
-    if ('filter' in ctx) ctx.filter = 'none';
+function resolveWatermarkFillColor(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  sampleX: number,
+  sampleY: number,
+  wm: EditorState['watermark'],
+  fallbackDarkSurface: boolean
+): string {
+  const autoEnabled =
+    wm.autoContrast === true ||
+    (wm.autoContrast === undefined && wm.color.trim().toUpperCase() === '#FFFFFF');
+  if (!autoEnabled) {
+    return wm.color;
   }
-
-  if (showText && (!showLogo || displayMode === 'both')) {
-    const textY = showLogo ? cy + boxMaxH * 0.45 : cy;
-    ctx.font = `700 ${Math.max(10 * unit, size * 0.68)}px "Inter", sans-serif`;
-    ctx.fillStyle = inkColor;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if ('letterSpacing' in ctx) {
-      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${1.2 * unit}px`;
-    }
-    ctx.fillText(def.shortLabel.toUpperCase(), cx, textY);
+  if (wm.repeatPattern) {
+    return fallbackDarkSurface ? '#FFFFFF' : '#1A1A18';
   }
-  ctx.restore();
+  try {
+    const sx = Math.max(0, Math.min(width - 5, Math.round(sampleX - 2)));
+    const sy = Math.max(0, Math.min(height - 5, Math.round(sampleY - 2)));
+    const data = ctx.getImageData(sx, sy, Math.min(5, width - sx), Math.min(5, height - sy)).data;
+    let totalLum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3] / 255;
+      if (a < 0.1) continue;
+      totalLum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+      count++;
+    }
+    if (count === 0) {
+      return fallbackDarkSurface ? '#FFFFFF' : '#1A1A18';
+    }
+    return totalLum / count < 0.52 ? '#FFFFFF' : '#1A1A18';
+  } catch {
+    return fallbackDarkSurface ? '#FFFFFF' : '#1A1A18';
+  }
 }
 
 function drawWatermark(
@@ -391,7 +418,8 @@ function drawWatermark(
   height: number,
   state: EditorState,
   logoImage: HTMLImageElement | null,
-  unit: number
+  unit: number,
+  isDarkSurface: boolean
 ) {
   const wm = state.watermark;
   if (!wm.enabled) return;
@@ -405,11 +433,11 @@ function drawWatermark(
 
   const fontSize = wm.fontSize * wm.scale * unit;
   ctx.font = `${fontSize}px ${resolveFontFamily(wm.fontFamily)}`;
-  ctx.fillStyle = wm.color;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
 
   const drawSingle = (cx: number, cy: number) => {
+    ctx.fillStyle = resolveWatermarkFillColor(ctx, width, height, cx, cy, wm, isDarkSurface);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((wm.rotation * Math.PI) / 180);
@@ -506,7 +534,14 @@ function getFieldVal(
 ): string | null {
   const cfg = state.metadata.fields.find((f) => f.key === key);
   if (cfg && !cfg.visible) return null;
-  return getMetadataFieldValue(key, exif, cfg, state.metadata.includeLocation);
+  return getMetadataFieldValue(
+    key,
+    exif,
+    cfg,
+    state.metadata.includeLocation,
+    state.metadata.focalLengthMode ?? 'physical',
+    { filmStock: state.metadata.filmStock }
+  );
 }
 
 function buildExposureString(exif: ExifMetadata, state: EditorState): string {
@@ -558,8 +593,9 @@ export function renderComposition({
   const isBlurBg =
     frame.backgroundType === 'blur' || frame.backgroundTexture === 'blur-backdrop';
 
+  const effectiveBgHex = resolveEffectiveBackgroundForMatte(state, image);
   const semantic = resolveCanvasSemanticColors({
-    backgroundColor: frame.backgroundColor,
+    backgroundColor: effectiveBgHex,
     backgroundType: frame.backgroundType,
     gradientColor1: frame.gradientColor1,
     gradientColor2: frame.gradientColor2,
@@ -588,7 +624,7 @@ export function renderComposition({
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
     } else {
-      ctx.fillStyle = frame.backgroundColor;
+      ctx.fillStyle = effectiveBgHex;
       ctx.fillRect(0, 0, width, height);
     }
     drawBackgroundTexture(
@@ -607,10 +643,23 @@ export function renderComposition({
   const padL = frame.paddingLeft * unit;
   const gap = frame.innerGap * unit;
 
-  let photoBoxX = padL;
-  let photoBoxY = padT;
-  let photoBoxW = Math.max(40, width - padL - padR);
-  let photoBoxH = Math.max(40, height - padT - padB);
+  const newBox = computeNewLayoutPhotoBox({
+    layout: frame.layout,
+    width,
+    height,
+    unit,
+    padT,
+    padR,
+    padB,
+    padL,
+    gap,
+    aspectRatio: frame.aspectRatio,
+  });
+
+  let photoBoxX = newBox ? newBox.photoBoxX : padL;
+  let photoBoxY = newBox ? newBox.photoBoxY : padT;
+  let photoBoxW = newBox ? newBox.photoBoxW : Math.max(40, width - padL - padR);
+  let photoBoxH = newBox ? newBox.photoBoxH : Math.max(40, height - padT - padB);
 
   const isSideColumn =
     frame.layout === 'side-column' ||
@@ -618,7 +667,7 @@ export function renderComposition({
     frame.layout === 'side-panel';
   const isFilmStrip = frame.layout === 'film-strip';
 
-  if (isSideColumn) {
+  if (!newBox && isSideColumn) {
     const colWidth = Math.max(200 * unit, width * 0.31);
     photoBoxW = Math.max(40, width - padL - padR - colWidth - gap);
     photoBoxH = Math.max(40, height - padT - padB);
@@ -652,9 +701,42 @@ export function renderComposition({
     } else {
       clipX = photoBoxX + (photoBoxW - fittedW) / 2;
     }
-    clipY = photoBoxY + (photoBoxH - fittedH) / 2;
+    clipY = photoBoxY + (photoBoxH - fittedH) / 2 + (newBox?.opticalLiftY ?? 0);
     clipW = fittedW;
     clipH = fittedH;
+  }
+
+  const editedCameraName = state.metadata.fields.find((f) => f.key === 'camera')?.customValue;
+  const resolvedBrand = resolveEffectiveBrandId(
+    frame.brandLogoId,
+    frame.brandBadge,
+    exif,
+    editedCameraName
+  );
+
+  if (NEW_LAYOUT_MODES.has(frame.layout)) {
+    renderNewLayoutUnderlay({
+      ctx,
+      canvas,
+      image,
+      exif,
+      state,
+      semantic,
+      resolvedBrand,
+      brandLogoImage,
+      unit,
+      width,
+      height,
+      clipX,
+      clipY,
+      clipW,
+      clipH,
+      padT,
+      padR,
+      padB,
+      padL,
+      isExport,
+    });
   }
 
   if (frame.photoShadow) {
@@ -663,7 +745,7 @@ export function renderComposition({
     ctx.shadowBlur = 32 * unit;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 10 * unit;
-    ctx.fillStyle = isTransparentExport ? 'rgba(0,0,0,1)' : frame.backgroundColor;
+    ctx.fillStyle = isTransparentExport ? 'rgba(0,0,0,1)' : effectiveBgHex;
     drawRoundedRectPath(ctx, clipX, clipY, clipW, clipH, frame.borderRadius * unit);
     ctx.fill();
     ctx.restore();
@@ -708,7 +790,6 @@ export function renderComposition({
     drawFilmSprockets(ctx, width, height, padT, padB, unit);
   }
 
-  const resolvedBrand = resolveEffectiveBrandId(frame.brandLogoId, frame.brandBadge, exif);
   const logoSizePx = 22 * (frame.logoSize ?? 1) * unit;
   const brandDisplayMode = frame.brandDisplayMode ?? 'logo';
 
@@ -749,7 +830,11 @@ export function renderComposition({
   const footerH = Math.max(60 * unit, height - footerTop);
   const footerCenterY = footerTop + footerH / 2;
 
-  const cameraStr = getFieldVal('camera', exif, state) ?? formatCameraDisplay(exif);
+  const cameraCfg = state.metadata.fields.find((f) => f.key === 'camera');
+  const cameraHidden = cameraCfg?.visible === false;
+  const cameraStr = cameraHidden
+    ? null
+    : getFieldVal('camera', exif, state) ?? formatCameraDisplay(exif);
   const lensStr = getFieldVal('lens', exif, state);
   const dateStr = getFieldVal('dateTaken', exif, state);
   const exposureStr = buildExposureString(exif, state);
@@ -775,7 +860,34 @@ export function renderComposition({
   ctx.save();
   ctx.globalAlpha = Math.max(0.1, Math.min(1, metadata.textOpacity ?? 1));
 
-  if (frame.layout === 'classic-footer') {
+  const handledNewLayout = NEW_LAYOUT_MODES.has(frame.layout)
+    ? renderNewTemplateLayout({
+        ctx,
+        canvas,
+        image,
+        exif,
+        state,
+        semantic,
+        resolvedBrand,
+        brandLogoImage,
+        unit,
+        width,
+        height,
+        clipX,
+        clipY,
+        clipW,
+        clipH,
+        padT,
+        padR,
+        padB,
+        padL,
+        isExport,
+      })
+    : false;
+
+  if (handledNewLayout) {
+    // Metadata rendered by unified 25-template engine
+  } else if (frame.layout === 'classic-footer') {
     // 01 — SIGNATURE EDITION: 3 independent non-overlapping regions (Left | Reserved Logo | Right)
     ctx.save();
     const mx = Math.max(32 * unit, padL || 32 * unit);
@@ -1324,10 +1436,69 @@ export function renderComposition({
 
   ctx.restore(); // End textOpacity scope
 
-  // 5. Watermark
-  drawWatermark(ctx, width, height, state, logoImage, unit);
+  // 5. Watermark, Template-Scoped Typography & Optional Universal Text Studio Layers
+  drawWatermark(ctx, width, height, state, logoImage, unit, semantic.isDarkSurface);
+  drawTextLayers(ctx, width, height, unit, state.templateTextLayers);
+  if (state.showUniversalTextLayers !== false) {
+    drawTextLayers(ctx, width, height, unit, state.textLayers);
+  }
 
   return { width, height };
+}
+
+export function getExpectedExportDimensions(
+  naturalWidth: number,
+  naturalHeight: number,
+  state: EditorState
+): { width: number; height: number } {
+  return computeOutputDimensions(naturalWidth, naturalHeight, state, 1800, true);
+}
+
+function encodeCanvasToBlob(
+  canvas: HTMLCanvasElement,
+  format: 'image/png' | 'image/jpeg',
+  quality: number
+): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => {
+        if (result) resolve(result);
+        else reject(new Error('Failed to encode exported image.'));
+      },
+      format,
+      format === 'image/jpeg' ? quality : undefined
+    );
+  });
+}
+
+function initWideGamutContextIfSupported(canvas: HTMLCanvasElement): CanvasOutputColorSpace {
+  try {
+    const ctx = canvas.getContext('2d', {
+      colorSpace: 'display-p3',
+    } as CanvasRenderingContext2DSettings);
+    const attrs = ctx?.getContextAttributes?.() as { colorSpace?: string } | undefined;
+    if (attrs?.colorSpace === 'display-p3') {
+      return 'display-p3';
+    }
+  } catch {
+    // Fallback gracefully to sRGB
+  }
+  return 'srgb';
+}
+
+export interface ExportCompositionResult {
+  blob: Blob;
+  width: number;
+  height: number;
+  previewUrl: string;
+  exifPreserved: boolean;
+  iccPreserved: boolean;
+  colorSpace: CanvasOutputColorSpace;
+}
+
+export interface ExportCompositionOptions {
+  previewOnly?: boolean;
+  sourceMimeType?: string;
 }
 
 export async function exportCompositionToBlob(
@@ -1335,9 +1506,18 @@ export async function exportCompositionToBlob(
   exif: ExifMetadata,
   state: EditorState,
   logoImage: HTMLImageElement | null = null,
-  brandLogoImage: HTMLImageElement | null = null
-): Promise<{ blob: Blob; width: number; height: number; previewUrl: string }> {
+  brandLogoImage: HTMLImageElement | null = null,
+  sourcePhotoBlob: Blob | null = null,
+  options?: ExportCompositionOptions
+): Promise<ExportCompositionResult> {
+  await ensureTextLayerFontsLoaded([
+    ...(state.templateTextLayers ?? []),
+    ...(state.textLayers ?? []),
+  ]);
   const offscreen = document.createElement('canvas');
+  const colorSpace = initWideGamutContextIfSupported(offscreen);
+  const previewOnly = Boolean(options?.previewOnly);
+
   const { width, height } = renderComposition({
     canvas: offscreen,
     image,
@@ -1345,24 +1525,136 @@ export async function exportCompositionToBlob(
     brandLogoImage,
     exif,
     state,
-    targetBaseWidth: 1800,
-    isExport: true,
+    targetBaseWidth: previewOnly ? 900 : 1800,
+    isExport: !previewOnly,
   });
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    offscreen.toBlob(
-      (result) => {
-        if (result) resolve(result);
-        else reject(new Error('Failed to encode exported image.'));
-      },
-      state.exportSettings.format,
-      state.exportSettings.format === 'image/jpeg' ? state.exportSettings.quality : undefined
+  const targetDims = previewOnly
+    ? getExpectedExportDimensions(image.naturalWidth || width, image.naturalHeight || height, state)
+    : { width, height };
+
+  let blob = await encodeCanvasToBlob(
+    offscreen,
+    previewOnly && !state.exportSettings.transparentBackground
+      ? 'image/jpeg'
+      : state.exportSettings.format,
+    previewOnly ? 0.85 : state.exportSettings.quality
+  );
+
+  let exifPreserved = false;
+  let iccPreserved = false;
+  const sourceLooksJpeg =
+    Boolean(sourcePhotoBlob) &&
+    (isJpegMimeType(options?.sourceMimeType) ||
+      isJpegMimeType(sourcePhotoBlob?.type) ||
+      sourcePhotoBlob?.type === '');
+
+  if (
+    !previewOnly &&
+    state.exportSettings.format === 'image/jpeg' &&
+    state.exportSettings.preserveExif !== false &&
+    sourcePhotoBlob &&
+    sourceLooksJpeg
+  ) {
+    const preserved = await preserveJpegExifOnExportWithDetails(
+      sourcePhotoBlob,
+      blob,
+      colorSpace
     );
-  });
+    blob = preserved.blob;
+    exifPreserved = preserved.exifPreserved;
+    iccPreserved = preserved.iccPreserved;
+  }
 
   const previewUrl = URL.createObjectURL(blob);
   offscreen.width = 0;
   offscreen.height = 0;
 
-  return { blob, width, height, previewUrl };
+  return {
+    blob,
+    width: targetDims.width,
+    height: targetDims.height,
+    previewUrl,
+    exifPreserved,
+    iccPreserved,
+    colorSpace,
+  };
+}
+
+export async function exportCarouselSlidesToBlobs(
+  image: HTMLImageElement,
+  exif: ExifMetadata,
+  state: EditorState,
+  logoImage: HTMLImageElement | null = null,
+  brandLogoImage: HTMLImageElement | null = null,
+  sourcePhotoBlob: Blob | null = null,
+  sourceMimeType?: string
+): Promise<Array<{ blob: Blob; width: number; height: number; previewUrl: string }>> {
+  await ensureTextLayerFontsLoaded([
+    ...(state.templateTextLayers ?? []),
+    ...(state.textLayers ?? []),
+  ]);
+  const master = document.createElement('canvas');
+  const colorSpace = initWideGamutContextIfSupported(master);
+  const { width, height } = renderComposition({
+    canvas: master,
+    image,
+    logoImage,
+    brandLogoImage,
+    exif,
+    state: {
+      ...state,
+      frame: { ...state.frame, carouselMode: true },
+    },
+    targetBaseWidth: 2160,
+    isExport: true,
+  });
+
+  const slideW = Math.floor(width / 2);
+  const slides: Array<{ blob: Blob; width: number; height: number; previewUrl: string }> = [];
+  const sourceLooksJpeg =
+    Boolean(sourcePhotoBlob) &&
+    (isJpegMimeType(sourceMimeType) ||
+      isJpegMimeType(sourcePhotoBlob?.type) ||
+      sourcePhotoBlob?.type === '');
+
+  for (let i = 0; i < 2; i++) {
+    const tile = document.createElement('canvas');
+    tile.width = slideW;
+    tile.height = height;
+    const tCtx = tile.getContext('2d');
+    if (tCtx) {
+      tCtx.drawImage(master, i * slideW, 0, slideW, height, 0, 0, slideW, height);
+    }
+    let blob = await encodeCanvasToBlob(
+      tile,
+      state.exportSettings.format,
+      state.exportSettings.quality
+    );
+    if (
+      state.exportSettings.format === 'image/jpeg' &&
+      state.exportSettings.preserveExif !== false &&
+      sourcePhotoBlob &&
+      sourceLooksJpeg
+    ) {
+      const preserved = await preserveJpegExifOnExportWithDetails(
+        sourcePhotoBlob,
+        blob,
+        colorSpace
+      );
+      blob = preserved.blob;
+    }
+    slides.push({
+      blob,
+      width: slideW,
+      height,
+      previewUrl: URL.createObjectURL(blob),
+    });
+    tile.width = 0;
+    tile.height = 0;
+  }
+
+  master.width = 0;
+  master.height = 0;
+  return slides;
 }
