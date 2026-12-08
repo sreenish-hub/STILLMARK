@@ -610,7 +610,7 @@ const RAW_ORIGINAL_TEMPLATES: TemplateConfig[] = [
       lineSpacing: 1.4,
       showLabels: false,
       showCameraBadge: true,
-      includeLocation: true,
+      includeLocation: false,
       photographerName: BRAND.defaultPhotographerName,
       locationLabel: '',
       visibleKeys: ['camera', 'focalLength', 'aperture', 'shutterSpeed', 'iso', 'dateTaken', 'location'],

@@ -78,10 +78,124 @@ export function normalizeExifSegmentOrientation(app1Segment: Uint8Array): Uint8A
   return copy;
 }
 
+const TIFF_TYPE_SIZES: Record<number, number> = {
+  1: 1, // BYTE
+  2: 1, // ASCII
+  3: 2, // SHORT
+  4: 4, // LONG
+  5: 8, // RATIONAL
+  6: 1, // SBYTE
+  7: 1, // UNDEFINED
+  8: 2, // SSHORT
+  9: 4, // SLONG
+  10: 8, // SRATIONAL
+  11: 4, // FLOAT
+  12: 8, // DOUBLE
+};
+
+/**
+ * Removes the TIFF GPS IFD (tag 0x8825) and zeroes its entry table and out-of-line
+ * coordinate/timestamp buffers inside a copied APP1 EXIF segment.
+ */
+export function stripGpsFromExifSegment(app1Segment: Uint8Array): Uint8Array {
+  const copy = new Uint8Array(app1Segment);
+  if (
+    copy.length < 20 ||
+    copy[0] !== 0xff ||
+    copy[1] !== 0xe1 ||
+    copy[4] !== 0x45 ||
+    copy[5] !== 0x78 ||
+    copy[6] !== 0x69 ||
+    copy[7] !== 0x66
+  ) {
+    return copy;
+  }
+
+  const tiffStart = 10;
+  const le = copy[tiffStart] === 0x49 && copy[tiffStart + 1] === 0x49;
+  const be = copy[tiffStart] === 0x4d && copy[tiffStart + 1] === 0x4d;
+  if (!le && !be) return copy;
+
+  const ifd0Offset = readU32(copy, tiffStart + 4, le);
+  const ifd0Start = tiffStart + ifd0Offset;
+  if (ifd0Start + 2 > copy.length) return copy;
+
+  const entryCount = readU16(copy, ifd0Start, le);
+  let gpsEntryIndex = -1;
+  let gpsIfdRelOffset = 0;
+
+  for (let i = 0; i < entryCount; i++) {
+    const entryOff = ifd0Start + 2 + i * 12;
+    if (entryOff + 12 > copy.length) break;
+    const tag = readU16(copy, entryOff, le);
+    if (tag === 0x8825) {
+      gpsEntryIndex = i;
+      gpsIfdRelOffset = readU32(copy, entryOff + 8, le);
+      break;
+    }
+  }
+
+  if (gpsEntryIndex === -1) return copy;
+
+  // Zero out GPS IFD entries and any out-of-line GPS tag values
+  const gpsIfdStart = tiffStart + gpsIfdRelOffset;
+  if (gpsIfdStart + 2 <= copy.length) {
+    const gpsCount = readU16(copy, gpsIfdStart, le);
+    for (let g = 0; g < gpsCount; g++) {
+      const gOff = gpsIfdStart + 2 + g * 12;
+      if (gOff + 12 > copy.length) break;
+      const typeId = readU16(copy, gOff + 2, le);
+      const count = readU32(copy, gOff + 4, le);
+      const byteLen = (TIFF_TYPE_SIZES[typeId] ?? 1) * count;
+      if (byteLen > 4) {
+        const valOff = tiffStart + readU32(copy, gOff + 8, le);
+        const end = Math.min(copy.length, valOff + byteLen);
+        if (valOff >= tiffStart && valOff < end) {
+          copy.fill(0, valOff, end);
+        }
+      }
+      copy.fill(0, gOff, gOff + 12);
+    }
+    const tableEnd = Math.min(copy.length, gpsIfdStart + 2 + gpsCount * 12 + 4);
+    copy.fill(0, gpsIfdStart, tableEnd);
+  }
+
+  // Remove 0x8825 entry from IFD0 by shifting remaining entries left by 12 bytes
+  for (let i = gpsEntryIndex; i < entryCount - 1; i++) {
+    const dst = ifd0Start + 2 + i * 12;
+    const src = dst + 12;
+    if (src + 12 > copy.length) break;
+    copy.set(copy.subarray(src, src + 12), dst);
+  }
+  const lastSlot = ifd0Start + 2 + (entryCount - 1) * 12;
+  if (lastSlot + 12 <= copy.length) {
+    copy.fill(0, lastSlot, lastSlot + 12);
+  }
+  writeU16(copy, ifd0Start, Math.max(0, entryCount - 1), le);
+
+  return copy;
+}
+
+function isXmpSegmentWithGps(app1Segment: Uint8Array): boolean {
+  if (app1Segment.length < 34 || app1Segment[0] !== 0xff || app1Segment[1] !== 0xe1) {
+    return false;
+  }
+  const header = String.fromCharCode(...app1Segment.subarray(4, Math.min(33, app1Segment.length)));
+  if (!header.startsWith('http://ns.adobe.com/xap/1.0/')) return false;
+  let ascii = '';
+  const limit = Math.min(app1Segment.length, 65536);
+  for (let i = 33; i < limit; i++) {
+    const c = app1Segment[i];
+    if (c >= 32 && c <= 126) ascii += String.fromCharCode(c);
+  }
+  return /exif:GPS|GPSLatitude|GPSLongitude|GPSAltitude/i.test(ascii);
+}
+
 export type CanvasOutputColorSpace = 'srgb' | 'display-p3';
 
 export interface ExtractJpegMetadataOptions {
   targetColorSpace?: CanvasOutputColorSpace;
+  stripGps?: boolean;
 }
 
 export interface PreserveJpegResult {
@@ -176,7 +290,13 @@ export function extractJpegMetadataSegments(
       fullSeg[1] = marker;
       fullSeg.set(jpegBytes.subarray(pos, pos + length), 2);
       if (marker === 0xe1) {
-        segments.push(normalizeExifSegmentOrientation(fullSeg));
+        const shouldStripGps = options?.stripGps !== false;
+        if (shouldStripGps && isXmpSegmentWithGps(fullSeg)) {
+          // Omit XMP segments carrying embedded GPS coordinates when stripping GPS
+        } else {
+          const normalized = normalizeExifSegmentOrientation(fullSeg);
+          segments.push(shouldStripGps ? stripGpsFromExifSegment(normalized) : normalized);
+        }
       } else if (
         !options?.targetColorSpace ||
         isCompatibleIccProfileSegment(fullSeg, options.targetColorSpace)
@@ -234,7 +354,8 @@ export function injectJpegMetadataSegments(
 export async function preserveJpegExifOnExportWithDetails(
   sourceBlob: Blob,
   exportedJpegBlob: Blob,
-  targetColorSpace: CanvasOutputColorSpace = 'srgb'
+  targetColorSpace: CanvasOutputColorSpace = 'srgb',
+  options?: { stripGps?: boolean }
 ): Promise<PreserveJpegResult> {
   try {
     const [srcBuf, dstBuf] = await Promise.all([
@@ -245,7 +366,10 @@ export async function preserveJpegExifOnExportWithDetails(
     if (!isJpegMagicBytes(srcBytes)) {
       return { blob: exportedJpegBlob, exifPreserved: false, iccPreserved: false };
     }
-    const segments = extractJpegMetadataSegments(srcBytes, { targetColorSpace });
+    const segments = extractJpegMetadataSegments(srcBytes, {
+      targetColorSpace,
+      stripGps: options?.stripGps !== false,
+    });
     if (segments.length === 0) {
       return { blob: exportedJpegBlob, exifPreserved: false, iccPreserved: false };
     }

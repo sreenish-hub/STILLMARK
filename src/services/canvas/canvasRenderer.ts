@@ -1559,7 +1559,8 @@ export async function exportCompositionToBlob(
     const preserved = await preserveJpegExifOnExportWithDetails(
       sourcePhotoBlob,
       blob,
-      colorSpace
+      colorSpace,
+      { stripGps: state.exportSettings.preserveGps !== true }
     );
     blob = preserved.blob;
     exifPreserved = preserved.exifPreserved;
@@ -1640,7 +1641,8 @@ export async function exportCarouselSlidesToBlobs(
       const preserved = await preserveJpegExifOnExportWithDetails(
         sourcePhotoBlob,
         blob,
-        colorSpace
+        colorSpace,
+        { stripGps: state.exportSettings.preserveGps !== true }
       );
       blob = preserved.blob;
     }

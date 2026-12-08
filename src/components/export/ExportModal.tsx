@@ -186,10 +186,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       setDimensions({ width: res.width, height: res.height });
       setExportedFileSize(res.blob.size);
       if (state.exportSettings.format === 'image/jpeg' && state.exportSettings.preserveExif !== false) {
+        const gpsNote = state.exportSettings.preserveGps === true ? 'with GPS' : 'GPS stripped';
         if (res.exifPreserved && res.iccPreserved) {
-          setExportStatusNote('EXIF + compatible ICC profile preserved');
+          setExportStatusNote(`EXIF + compatible ICC preserved (${gpsNote})`);
         } else if (res.exifPreserved) {
-          setExportStatusNote(`EXIF preserved (${res.colorSpace.toUpperCase()} output)`);
+          setExportStatusNote(`EXIF preserved (${res.colorSpace.toUpperCase()}, ${gpsNote})`);
         } else {
           setExportStatusNote('No source EXIF segments found');
         }
@@ -476,17 +477,32 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </div>
 
                 {state.exportSettings.format === 'image/jpeg' && photo.mimeType === 'image/jpeg' && (
-                  <label className="flex items-center justify-between text-xs pt-1">
-                    <span className="text-[#202020]">Preserve Original EXIF &amp; Color Profile</span>
-                    <input
-                      type="checkbox"
-                      checked={state.exportSettings.preserveExif !== false}
-                      onChange={(e) =>
-                        onUpdateExportSettings({ preserveExif: e.target.checked })
-                      }
-                      className="accent-[#8C9C7B] w-4 h-4"
-                    />
-                  </label>
+                  <div className="space-y-2 pt-1">
+                    <label className="flex items-center justify-between text-xs">
+                      <span className="text-[#202020]">Preserve Original EXIF &amp; Color Profile</span>
+                      <input
+                        type="checkbox"
+                        checked={state.exportSettings.preserveExif !== false}
+                        onChange={(e) =>
+                          onUpdateExportSettings({ preserveExif: e.target.checked })
+                        }
+                        className="accent-[#8C9C7B] w-4 h-4"
+                      />
+                    </label>
+                    {state.exportSettings.preserveExif !== false && (
+                      <label className="flex items-center justify-between text-xs pl-3 border-l border-[#E6E3DC]">
+                        <span className="text-[#6E6E68]">Include GPS Coordinates in EXIF (opt-in)</span>
+                        <input
+                          type="checkbox"
+                          checked={state.exportSettings.preserveGps === true}
+                          onChange={(e) =>
+                            onUpdateExportSettings({ preserveGps: e.target.checked })
+                          }
+                          className="accent-[#8C9C7B] w-4 h-4"
+                        />
+                      </label>
+                    )}
+                  </div>
                 )}
 
                 <div className="p-2.5 rounded bg-[#F5F3EE] border border-[#E6E3DC] flex items-start gap-2 text-[11px] text-[#777772]">
@@ -495,7 +511,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     {state.exportSettings.format === 'image/jpeg' &&
                     photo.mimeType === 'image/jpeg' &&
                     state.exportSettings.preserveExif !== false
-                      ? 'Original JPEG EXIF metadata is preserved on export. Compatible ICC profiles matching the output color space are retained; incompatible profiles are omitted to prevent color shifts.'
+                      ? state.exportSettings.preserveGps === true
+                        ? 'Original JPEG EXIF metadata and source GPS coordinates will be preserved in the exported JPEG.'
+                        : 'Original JPEG EXIF metadata is preserved with GPS coordinates stripped by default for privacy. Compatible ICC profiles matching the output color space are retained.'
                       : 'Canvas export generates a newly rendered image file. Your original file remains untouched.'}
                   </span>
                 </div>

@@ -309,6 +309,7 @@ export interface ExportSettings {
   customHeight: number;
   filenamePrefix: string;
   preserveExif?: boolean;
+  preserveGps?: boolean;
   seamlessCarouselSlides?: boolean;
 }
 

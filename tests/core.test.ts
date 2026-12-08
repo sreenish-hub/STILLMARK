@@ -49,7 +49,9 @@ import {
   isCompatibleIccProfileSegment,
   isJpegMimeType,
   preserveJpegExifOnExportWithDetails,
+  stripGpsFromExifSegment,
 } from '../src/services/exif/jpegExifPreserver.ts';
+import exifr from 'exifr';
 import {
   computeOpticalDrawSize,
   computeTrimmedOpticalBounds,
@@ -834,5 +836,139 @@ describe("Phase 5 What's New & Version Management", () => {
       null
     );
     assert.equal(compareSemver('1.10.0', '1.2.0'), 1);
+  });
+});
+
+function buildJpegWithExifAndGps(): Uint8Array {
+  // Minimal little-endian TIFF inside APP1:
+  // IFD0 at offset 8: 3 entries (0x010F Make, 0x0112 Orientation=6, 0x8825 GPSInfoIFDPointer)
+  // 0x010F Make: "FUJIFILM\0" (9 bytes -> out-of-line)
+  // GPS IFD: 4 entries (0x0001 N, 0x0002 Lat 3xRATIONAL, 0x0003 E, 0x0004 Lon 3xRATIONAL)
+  const tiff = new Uint8Array(256);
+  const view = new DataView(tiff.buffer);
+  // TIFF header
+  tiff[0] = 0x49; tiff[1] = 0x49; // 'II'
+  view.setUint16(2, 42, true);
+  view.setUint32(4, 8, true); // IFD0 offset
+
+  // IFD0 at 8: 3 entries (2 + 3*12 + 4 = 42 bytes -> ends at 50)
+  view.setUint16(8, 3, true);
+  // Entry 0: 0x010F Make (ASCII, count 9, offset 50)
+  view.setUint16(10, 0x010f, true);
+  view.setUint16(12, 2, true);
+  view.setUint32(14, 9, true);
+  view.setUint32(18, 50, true);
+  // Entry 1: 0x0112 Orientation (SHORT, count 1, value 6)
+  view.setUint16(22, 0x0112, true);
+  view.setUint16(24, 3, true);
+  view.setUint32(26, 1, true);
+  view.setUint16(30, 6, true);
+  // Entry 2: 0x8825 GPSInfoIFDPointer (LONG, count 1, offset 64)
+  view.setUint16(34, 0x8825, true);
+  view.setUint16(36, 4, true);
+  view.setUint32(38, 1, true);
+  view.setUint32(42, 64, true);
+  // Next IFD = 0
+  view.setUint32(46, 0, true);
+
+  // Make string at 50: "FUJIFILM\0"
+  const make = 'FUJIFILM\0';
+  for (let i = 0; i < make.length; i++) tiff[50 + i] = make.charCodeAt(i);
+
+  // GPS IFD at 64: 4 entries (2 + 4*12 + 4 = 54 bytes -> ends at 118)
+  view.setUint16(64, 4, true);
+  // 0x0001 GPSLatitudeRef = "N\0"
+  view.setUint16(66, 0x0001, true);
+  view.setUint16(68, 2, true);
+  view.setUint32(70, 2, true);
+  tiff[74] = 0x4e; // 'N'
+  // 0x0002 GPSLatitude (3 RATIONALs at 120)
+  view.setUint16(78, 0x0002, true);
+  view.setUint16(80, 5, true);
+  view.setUint32(82, 3, true);
+  view.setUint32(86, 120, true);
+  // 0x0003 GPSLongitudeRef = "E\0"
+  view.setUint16(90, 0x0003, true);
+  view.setUint16(92, 2, true);
+  view.setUint32(94, 2, true);
+  tiff[98] = 0x45; // 'E'
+  // 0x0004 GPSLongitude (3 RATIONALs at 144)
+  view.setUint16(102, 0x0004, true);
+  view.setUint16(104, 5, true);
+  view.setUint32(106, 3, true);
+  view.setUint32(110, 144, true);
+  view.setUint32(114, 0, true);
+
+  // Lat = 35 deg, 40 min, 30 sec
+  view.setUint32(120, 35, true); view.setUint32(124, 1, true);
+  view.setUint32(128, 40, true); view.setUint32(132, 1, true);
+  view.setUint32(136, 30, true); view.setUint32(140, 1, true);
+  // Lon = 139 deg, 45 min, 0 sec
+  view.setUint32(144, 139, true); view.setUint32(148, 1, true);
+  view.setUint32(152, 45, true); view.setUint32(156, 1, true);
+  view.setUint32(160, 0, true); view.setUint32(164, 1, true);
+
+  const tiffSlice = tiff.subarray(0, 170);
+  const segLen = 2 + 6 + tiffSlice.length;
+  const app1 = new Uint8Array(2 + segLen);
+  app1[0] = 0xff; app1[1] = 0xe1;
+  app1[2] = (segLen >> 8) & 0xff;
+  app1[3] = segLen & 0xff;
+  app1.set([0x45, 0x78, 0x69, 0x66, 0x00, 0x00], 4); // "Exif\0\0"
+  app1.set(tiffSlice, 10);
+
+  const baseJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]);
+  return injectJpegMetadataSegments(baseJpeg, [app1]);
+}
+
+describe('GPS Privacy & Opt-In Controls', () => {
+  it('defaults includeLocation to false across all 43 built-in templates', () => {
+    const enabled = STARTER_TEMPLATES.filter((t) => t.metadata.includeLocation);
+    assert.equal(enabled.length, 0);
+  });
+
+  it('strips GPS IFD and coordinate bytes by default on JPEG export and preserves when opted in', async () => {
+    const srcJpeg = buildJpegWithExifAndGps();
+    const targetJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]);
+
+    const parsedSource = await exifr.parse(srcJpeg, { gps: true });
+    assert.ok(typeof parsedSource.latitude === 'number');
+    assert.ok(typeof parsedSource.longitude === 'number');
+    assert.equal(parsedSource.Make, 'FUJIFILM');
+
+    // Default export strips GPS while keeping camera metadata
+    const strippedRes = await preserveJpegExifOnExportWithDetails(
+      new Blob([srcJpeg], { type: 'image/jpeg' }),
+      new Blob([targetJpeg], { type: 'image/jpeg' }),
+      'srgb'
+    );
+    assert.equal(strippedRes.exifPreserved, true);
+    const strippedBytes = new Uint8Array(await strippedRes.blob.arrayBuffer());
+    const parsedStripped = await exifr.parse(strippedBytes, { gps: true });
+    assert.equal(parsedStripped.latitude, undefined);
+    assert.equal(parsedStripped.longitude, undefined);
+    assert.equal(parsedStripped.Make, 'FUJIFILM');
+    assert.equal(parsedStripped.Orientation, 'Horizontal (normal)');
+
+    // Explicit opt-in retains GPS coordinates
+    const optedInRes = await preserveJpegExifOnExportWithDetails(
+      new Blob([srcJpeg], { type: 'image/jpeg' }),
+      new Blob([targetJpeg], { type: 'image/jpeg' }),
+      'srgb',
+      { stripGps: false }
+    );
+    const optedInBytes = new Uint8Array(await optedInRes.blob.arrayBuffer());
+    const parsedOptedIn = await exifr.parse(optedInBytes, { gps: true });
+    assert.ok(typeof parsedOptedIn.latitude === 'number');
+    assert.ok(typeof parsedOptedIn.longitude === 'number');
+
+    // Direct stripGpsFromExifSegment check
+    const rawSegs = extractJpegMetadataSegments(srcJpeg, { stripGps: false });
+    assert.equal(rawSegs.length, 1);
+    const cleanedSeg = stripGpsFromExifSegment(rawSegs[0]);
+    const cleanedJpeg = injectJpegMetadataSegments(targetJpeg, [cleanedSeg]);
+    const parsedDirect = await exifr.parse(cleanedJpeg, { gps: true });
+    assert.equal(parsedDirect.latitude, undefined);
+    assert.equal(parsedDirect.longitude, undefined);
   });
 });
