@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { AppShell } from './components/navigation/AppShell';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { StudioDialog } from './components/common/StudioDialog';
@@ -1035,6 +1036,12 @@ export function App() {
         }
         onClose={() => setSaveDialogOpen(false)}
       />
+      {import.meta.env.PROD && (
+        <Analytics
+          route={activePage === 'home' ? '/' : `/${activePage}`}
+          path={activePage === 'home' ? '/' : `/${activePage}`}
+        />
+      )}
     </ErrorBoundary>
   );
 }

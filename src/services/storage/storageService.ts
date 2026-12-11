@@ -1,5 +1,11 @@
 import { BRAND } from '../../config/brand.ts';
 import {
+  DEFAULT_CUSTOM_HEIGHT,
+  DEFAULT_CUSTOM_WIDTH,
+  sanitizeAspectRatioPreset,
+  validateCustomRatioDimensions,
+} from '../../utils/aspectRatio.ts';
+import {
   STARTER_TEMPLATES,
   resolveTemplateId,
 } from '../../data/templates/starterTemplates.ts';
@@ -464,9 +470,19 @@ export function hydrateEditorState(rawJson: string | null, fallback: EditorState
       ? { ...fallback.photo, ...parsed.photo }
       : fallback.photo;
 
-    const frame = isPlainObject(parsed.frame)
+    const rawFrame = isPlainObject(parsed.frame)
       ? { ...fallback.frame, ...parsed.frame }
       : fallback.frame;
+    const checkedCustom = validateCustomRatioDimensions(
+      rawFrame.customWidth,
+      rawFrame.customHeight
+    );
+    const frame = {
+      ...rawFrame,
+      aspectRatio: sanitizeAspectRatioPreset(rawFrame.aspectRatio),
+      customWidth: checkedCustom.valid ? checkedCustom.width : DEFAULT_CUSTOM_WIDTH,
+      customHeight: checkedCustom.valid ? checkedCustom.height : DEFAULT_CUSTOM_HEIGHT,
+    };
 
     const metadata = isPlainObject(parsed.metadata)
       ? {

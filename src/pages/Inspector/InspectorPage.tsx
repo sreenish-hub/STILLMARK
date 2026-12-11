@@ -64,7 +64,7 @@ export const InspectorPage: React.FC<InspectorPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setViewMode('simple')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                       viewMode === 'simple' ? 'bg-[#8C9C7B] text-white' : 'text-[#777772]'
                     }`}
                   >
@@ -74,7 +74,7 @@ export const InspectorPage: React.FC<InspectorPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setViewMode('detailed')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                       viewMode === 'detailed' ? 'bg-[#8C9C7B] text-white' : 'text-[#777772]'
                     }`}
                   >
@@ -85,7 +85,7 @@ export const InspectorPage: React.FC<InspectorPageProps> = ({
                 <button
                   type="button"
                   onClick={onOpenInEditor}
-                  className="px-3.5 py-1.5 rounded-md bg-[#8C9C7B] text-white text-xs font-medium hover:bg-[#7A8A6A]"
+                  className="min-h-[40px] px-3.5 py-2 rounded-md bg-[#8C9C7B] text-white text-xs font-medium hover:bg-[#7A8A6A]"
                 >
                   Frame Photo
                 </button>

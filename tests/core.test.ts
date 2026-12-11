@@ -65,6 +65,13 @@ import {
   instantiatePresetLayers,
 } from '../src/data/fonts/textStudioPresets.ts';
 import {
+  ASPECT_RATIO_PRESETS,
+  getAspectRatioNumericValue,
+  sanitizeAspectRatioPreset,
+  validateCustomRatioDimensions,
+} from '../src/utils/aspectRatio.ts';
+import { computeOutputDimensions } from '../src/services/canvas/canvasRenderer.ts';
+import {
   DEFAULT_APP_SETTINGS,
   IDB_LOGO_SENTINEL,
   hydrateEditorState,
@@ -970,5 +977,57 @@ describe('GPS Privacy & Opt-In Controls', () => {
     const parsedDirect = await exifr.parse(cleanedJpeg, { gps: true });
     assert.equal(parsedDirect.latitude, undefined);
     assert.equal(parsedDirect.longitude, undefined);
+  });
+});
+
+describe('Aspect Ratio System & Custom Ratio Validation', () => {
+  it('includes all 10 required presets and computes exact ratios', () => {
+    const ids = ASPECT_RATIO_PRESETS.map((p) => p.id);
+    assert.deepEqual(ids, ['1:1', '4:5', '3:4', '2:3', '9:16', '3:2', '4:3', '16:9', 'original', 'custom']);
+
+    const expected: Array<[typeof ids[number], number]> = [
+      ['1:1', 1],
+      ['4:5', 0.8],
+      ['3:4', 0.75],
+      ['2:3', 2 / 3],
+      ['9:16', 9 / 16],
+      ['3:2', 1.5],
+      ['4:3', 4 / 3],
+      ['16:9', 16 / 9],
+    ];
+
+    for (const [preset, ratio] of expected) {
+      assert.ok(Math.abs(getAspectRatioNumericValue(preset, 1500, 1000) - ratio) < 1e-6);
+      const state = createEditorStateFromTemplate(STARTER_TEMPLATES[0], DEFAULT_APP_SETTINGS, null);
+      state.frame.aspectRatio = preset;
+      const dims = computeOutputDimensions(1500, 1000, state, 1600, true);
+      assert.ok(Math.abs(dims.width / dims.height - ratio) < 0.02);
+    }
+  });
+
+  it('validates custom ratio dimensions and sanitizes legacy project hydration', () => {
+    assert.equal(validateCustomRatioDimensions(0, 100).valid, false);
+    assert.equal(validateCustomRatioDimensions(-5, 10).valid, false);
+    assert.equal(validateCustomRatioDimensions('abc', 10).valid, false);
+    assert.equal(validateCustomRatioDimensions(20000, 1000).valid, false);
+    assert.equal(validateCustomRatioDimensions(500, 10).valid, false);
+    const valid = validateCustomRatioDimensions(5, 7);
+    assert.equal(valid.valid, true);
+    assert.ok(Math.abs(getAspectRatioNumericValue('custom', 1500, 1000, 5, 7) - 5 / 7) < 1e-6);
+
+    assert.equal(sanitizeAspectRatioPreset('5:4'), '5:4');
+    assert.equal(sanitizeAspectRatioPreset('unknown-legacy'), 'original');
+
+    const fallback = createEditorStateFromTemplate(STARTER_TEMPLATES[0], DEFAULT_APP_SETTINGS, null);
+    const hydrated = hydrateEditorState(
+      JSON.stringify({
+        templateId: STARTER_TEMPLATES[0].id,
+        frame: { aspectRatio: 'invalid-ratio', customWidth: -10, customHeight: 0 },
+      }),
+      fallback
+    );
+    assert.equal(hydrated.frame.aspectRatio, 'original');
+    assert.equal(hydrated.frame.customWidth, 1600);
+    assert.equal(hydrated.frame.customHeight, 1200);
   });
 });

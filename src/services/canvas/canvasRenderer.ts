@@ -6,6 +6,7 @@ import {
   type CanvasOutputColorSpace,
 } from '../exif/jpegExifPreserver.ts';
 import { resolveCanvasSemanticColors } from '../../utils/colorContrast.ts';
+import { getAspectRatioNumericValue } from '../../utils/aspectRatio.ts';
 import { drawOpticalBrandMark, resolveCanvasFontFamily } from './canvasPrimitives.ts';
 import {
   NEW_LAYOUT_MODES,
@@ -38,27 +39,7 @@ function getAspectRatioValue(
   customW = 1600,
   customH = 1200
 ): number {
-  switch (preset) {
-    case '1:1':
-      return 1;
-    case '3:2':
-      return 3 / 2;
-    case '4:3':
-      return 4 / 3;
-    case '4:5':
-      return 4 / 5;
-    case '5:4':
-      return 5 / 4;
-    case '9:16':
-      return 9 / 16;
-    case '16:9':
-      return 16 / 9;
-    case 'custom':
-      return Math.max(1, customW) / Math.max(1, customH);
-    case 'original':
-    default:
-      return photoW > 0 && photoH > 0 ? photoW / photoH : 4 / 3;
-  }
+  return getAspectRatioNumericValue(preset, photoW, photoH, customW, customH);
 }
 
 export function isDarkHex(hex: string): boolean {

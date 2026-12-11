@@ -93,7 +93,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                         onClick={() => setRenameTarget(proj)}
                         title="Rename project"
                         aria-label={`Rename ${proj.name}`}
-                        className="w-9 h-9 inline-flex items-center justify-center rounded text-[#777772] hover:text-[#202020] hover:bg-[#F5F3EE]"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded text-[#777772] hover:text-[#202020] hover:bg-[#F5F3EE]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -102,7 +102,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                         onClick={() => onDuplicateProject(proj)}
                         title="Duplicate project"
                         aria-label={`Duplicate ${proj.name}`}
-                        className="w-9 h-9 inline-flex items-center justify-center rounded text-[#777772] hover:text-[#202020] hover:bg-[#F5F3EE]"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded text-[#777772] hover:text-[#202020] hover:bg-[#F5F3EE]"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -111,7 +111,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                         onClick={() => setDeleteTarget(proj)}
                         title="Delete project"
                         aria-label={`Delete ${proj.name}`}
-                        className="w-9 h-9 inline-flex items-center justify-center rounded text-[#777772] hover:text-red-600 hover:bg-red-50"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded text-[#777772] hover:text-red-600 hover:bg-red-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -120,7 +120,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenProject(proj)}
-                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#252622] text-white text-xs font-medium hover:bg-[#202020]"
+                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#252622] text-white text-xs font-medium hover:bg-[#202020]"
                     >
                       <ExternalLink className="w-3 h-3" />
                       Open

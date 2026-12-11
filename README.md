@@ -68,7 +68,7 @@ STILLMARK is a photography-focused web application that helps photographers tran
 | **Backend & Database** | Local-first `IndexedDB` + `localStorage` for studio state & projects; Supabase REST API (`public.feedback_responses` with RLS `INSERT`-only policy) for optional review submissions |
 | **Image Processing** | HTML5 `<canvas>` 2D composition engine, `exifr` (local EXIF parsing), custom JPEG `APP1`/`APP2` segment preserver |
 | **Testing** | Node.js built-in test runner (`node --experimental-strip-types --test`) with `node:assert/strict` |
-| **Deployment** | Vercel (static Vite build) |
+| **Deployment** | Vercel (static Vite build + cookieless Vercel Web Analytics in production) |
 
 ---
 

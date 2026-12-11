@@ -52,7 +52,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 type="button"
                 onClick={() => onUpdateSettings({ theme: 'matte-black' })}
                 aria-pressed={(settings.theme ?? 'matte-black') === 'matte-black'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                   (settings.theme ?? 'matte-black') === 'matte-black'
                     ? 'bg-[#8C9C7B] text-white border border-[#8C9C7B]'
                     : 'text-[#6E6E68] hover:text-[#202020] border border-transparent'
@@ -65,7 +65,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 type="button"
                 onClick={() => onUpdateSettings({ theme: 'light' })}
                 aria-pressed={settings.theme === 'light'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                   settings.theme === 'light'
                     ? 'bg-[#8C9C7B] text-white border border-[#8C9C7B]'
                     : 'text-[#6E6E68] hover:text-[#202020] border border-transparent'
@@ -77,7 +77,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
           </div>
 
-          <div className="p-4 flex items-center justify-between gap-4">
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-[#202020]">Default Photographer Name</p>
               <p className="text-[11px] text-[#777772]">
@@ -91,11 +91,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 onUpdateSettings({ defaultPhotographerName: e.target.value })
               }
               placeholder={BRAND.defaultPhotographerName}
-              className="px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white w-44"
+              className="min-h-[40px] px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white w-full sm:w-48"
             />
           </div>
 
-          <div className="p-4 flex items-center justify-between gap-4">
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-[#202020]">Default Export Format</p>
               <p className="text-[11px] text-[#777772]">
@@ -109,14 +109,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   defaultExportFormat: e.target.value as 'image/png' | 'image/jpeg',
                 })
               }
-              className="px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white"
+              className="min-h-[40px] px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white w-full sm:w-auto"
             >
               <option value="image/jpeg">JPEG (.jpg)</option>
               <option value="image/png">PNG (.png)</option>
             </select>
           </div>
 
-          <div className="p-4 flex items-center justify-between gap-4">
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-[#202020]">Default Export Resolution</p>
               <p className="text-[11px] text-[#777772]">
@@ -128,14 +128,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onChange={(e) =>
                 onUpdateSettings({ defaultExportScale: Number(e.target.value) as 1 | 2 })
               }
-              className="px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white"
+              className="min-h-[40px] px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white w-full sm:w-auto"
             >
               <option value={1}>Standard (1×)</option>
               <option value={2}>High Res (2×)</option>
             </select>
           </div>
 
-          <div className="p-4 flex items-center justify-between gap-4">
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-[#202020]">Default Starter Template</p>
               <p className="text-[11px] text-[#777772]">
@@ -145,7 +145,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <select
               value={resolveTemplateId(settings.defaultTemplateId)}
               onChange={(e) => onUpdateSettings({ defaultTemplateId: e.target.value })}
-              className="px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white max-w-[220px]"
+              className="min-h-[40px] px-3 py-1.5 rounded border border-[#E6E3DC] text-xs bg-white w-full sm:w-auto sm:max-w-[220px]"
             >
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -233,7 +233,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <div className="p-4 rounded-lg bg-white border border-[#E6E3DC] flex items-start gap-2.5 text-xs text-[#777772]">
           <ShieldCheck className="w-4 h-4 text-[#8C9C7B] shrink-0 mt-0.5" />
           <span>
-            {BRAND.name} — {BRAND.tagline} All image processing runs 100% locally in your browser. No photographs, EXIF metadata, or GPS coordinates are ever transmitted to any server.
+            {BRAND.name} — {BRAND.tagline} All image processing runs 100% locally in your browser. No photographs, EXIF metadata, or GPS coordinates are ever transmitted to any server. Production builds use cookieless Vercel Web Analytics for anonymous page-view counts.
           </span>
         </div>
 

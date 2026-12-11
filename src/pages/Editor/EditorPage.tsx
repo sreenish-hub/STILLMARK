@@ -441,14 +441,14 @@ export const EditorPage: React.FC<EditorPageProps> = ({
                   setMobileTab(null);
                   setTextStudioActive(false);
                 }}
-                className="inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020]"
+                className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020]"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
                 <span>Hide</span>
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3.5 space-y-4 overscroll-contain">
+            <div className="flex-1 overflow-y-auto p-3.5 pb-12 space-y-4 overscroll-contain">
               {mobileTab === 'photo' && (
                 <>
                   <PhotoUploadZone

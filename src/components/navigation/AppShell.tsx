@@ -183,7 +183,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={editorActions.onUndo}
                 title="Undo (Ctrl+Z)"
                 aria-label="Undo"
-                className="inline-flex items-center justify-center h-[44px] md:h-8 min-w-[40px] md:min-w-0 px-2 md:px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
+                className="inline-flex items-center justify-center h-[40px] lg:h-8 min-w-[36px] min-[360px]:min-w-[40px] lg:min-w-0 px-1.5 min-[360px]:px-2 lg:px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -194,7 +194,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={editorActions.onRedo}
                 title="Redo (Ctrl+Y)"
                 aria-label="Redo"
-                className="inline-flex items-center justify-center h-[44px] md:h-8 min-w-[40px] md:min-w-0 px-2 md:px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
+                className="inline-flex items-center justify-center h-[40px] lg:h-8 min-w-[36px] min-[360px]:min-w-[40px] lg:min-w-0 px-1.5 min-[360px]:px-2 lg:px-2.5 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-35 transition-colors"
               >
                 <Redo2 className="w-4 h-4" />
               </button>
@@ -204,7 +204,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 disabled={editorActions.isSaving}
                 onClick={editorActions.onSaveProject}
                 aria-label="Save Project"
-                className="inline-flex items-center justify-center gap-1.5 h-[44px] md:h-8 min-w-[40px] md:min-w-0 px-2 sm:px-3 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-50 whitespace-nowrap transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-[40px] lg:h-8 min-w-[36px] min-[360px]:min-w-[40px] lg:min-w-0 px-2 sm:px-3 rounded-md border border-[#E6E3DC] bg-white text-xs font-medium text-[#202020] hover:bg-[#F5F3EE] disabled:opacity-50 whitespace-nowrap transition-colors"
               >
                 <Save className="w-3.5 h-3.5 text-[#8C9C7B]" />
                 <span className="hidden sm:inline">
@@ -215,7 +215,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={editorActions.onOpenExport}
-                className="inline-flex items-center justify-center gap-1.5 h-[44px] md:h-8 px-2.5 sm:px-3.5 rounded-md bg-[#252622] text-white text-xs font-medium hover:bg-[#202020] whitespace-nowrap transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-[40px] lg:h-8 px-2.5 sm:px-3.5 rounded-md bg-[#252622] text-white text-xs font-medium hover:bg-[#202020] whitespace-nowrap transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export</span>
@@ -321,7 +321,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {!isMobileEditorActive && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E6E3DC] grid grid-cols-6 px-0.5 py-1.5 z-30"
+          className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E6E3DC] grid grid-cols-6 px-0.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-30"
         >
           {NAV_ITEMS.slice(0, 6).map((item) => {
             const Icon = item.icon;

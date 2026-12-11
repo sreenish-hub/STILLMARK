@@ -10,6 +10,7 @@ import {
   resolveEffectiveBrandId,
 } from '../../services/canvas/canvasRenderer';
 import { formatFileSize } from '../../services/image/imageLoader';
+import { formatAspectRatioSummary } from '../../utils/aspectRatio';
 import type { EditorState, ExifMetadata, ExportSettings, LoadedPhoto } from '../../types';
 
 interface ExportModalProps {
@@ -399,7 +400,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     ))}
                   </div>
                   <p className="text-[10px] text-[#777772] mt-1.5">
-                    Preview renders at 900px for speed. Native exports at your photo&apos;s framed source proportions (capped at 4096 px max).
+                    Aspect ratio: <span className="font-mono text-[#202020]">{formatAspectRatioSummary(state.frame.aspectRatio, state.frame.customWidth, state.frame.customHeight)}</span>. Native exports at framed source proportions (4096 px max).
                   </p>
                 </div>
 

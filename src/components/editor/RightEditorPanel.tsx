@@ -37,7 +37,6 @@ import {
   type TextFontCategory,
 } from '../../data/fonts/textStudioFonts';
 import type {
-  AspectRatioPreset,
   EditorState,
   ExifMetadata,
   FontFamilyOption,
@@ -48,6 +47,14 @@ import type {
   TextLayer,
   WatermarkSettings,
 } from '../../types';
+import {
+  ASPECT_RATIO_PRESETS,
+  CUSTOM_RATIO_MAX,
+  CUSTOM_RATIO_MIN,
+  DEFAULT_CUSTOM_HEIGHT,
+  DEFAULT_CUSTOM_WIDTH,
+  validateCustomRatioDimensions,
+} from '../../utils/aspectRatio';
 
 export interface EditorPanelProps {
   state: EditorState;
@@ -59,18 +66,6 @@ export interface EditorPanelProps {
   onUpdateTemplateTextLayers?: (layers: TextLayer[]) => void;
   onOpenWatermarkStudio: () => void;
 }
-
-const ASPECT_RATIOS: { id: AspectRatioPreset; label: string }[] = [
-  { id: 'original', label: 'Original' },
-  { id: '1:1', label: '1:1' },
-  { id: '3:2', label: '3:2' },
-  { id: '4:3', label: '4:3' },
-  { id: '4:5', label: '4:5' },
-  { id: '5:4', label: '5:4' },
-  { id: '9:16', label: '9:16' },
-  { id: '16:9', label: '16:9' },
-  { id: 'custom', label: 'Custom' },
-];
 
 const BG_SWATCHES = [
   '#FFFFFF',
@@ -125,54 +120,145 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
 export const PhotoControlsPanel: React.FC<
   Pick<EditorPanelProps, 'state' | 'onUpdateFrame' | 'onUpdatePhoto'>
 > = ({ state, onUpdateFrame, onUpdatePhoto }) => {
+  const [customWidthDraft, setCustomWidthDraft] = useState(
+    String(state.frame.customWidth || DEFAULT_CUSTOM_WIDTH)
+  );
+  const [customHeightDraft, setCustomHeightDraft] = useState(
+    String(state.frame.customHeight || DEFAULT_CUSTOM_HEIGHT)
+  );
+  const [customRatioError, setCustomRatioError] = useState<string | null>(null);
+
+  const handleCustomRatioChange = (nextW: string, nextH: string) => {
+    setCustomWidthDraft(nextW);
+    setCustomHeightDraft(nextH);
+    const check = validateCustomRatioDimensions(nextW, nextH);
+    if (!check.valid) {
+      setCustomRatioError(check.error);
+      return;
+    }
+    setCustomRatioError(null);
+    onUpdateFrame({
+      aspectRatio: 'custom',
+      customWidth: check.width,
+      customHeight: check.height,
+    });
+  };
+
+  const handleResetCustomRatio = () => {
+    setCustomWidthDraft(String(DEFAULT_CUSTOM_WIDTH));
+    setCustomHeightDraft(String(DEFAULT_CUSTOM_HEIGHT));
+    setCustomRatioError(null);
+    onUpdateFrame({
+      aspectRatio: 'original',
+      customWidth: DEFAULT_CUSTOM_WIDTH,
+      customHeight: DEFAULT_CUSTOM_HEIGHT,
+    });
+  };
+
   return (
     <div className="space-y-5">
       <div>
-        <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68] mb-2">
-          Canvas Aspect Ratio
-        </label>
-        <div className="grid grid-cols-3 gap-2">
-          {ASPECT_RATIOS.map((ar) => (
-            <button
-              key={ar.id}
-              type="button"
-              onClick={() => onUpdateFrame({ aspectRatio: ar.id })}
-              className={`min-h-[40px] rounded-md border text-xs font-mono transition-colors ${
-                state.frame.aspectRatio === ar.id
-                  ? 'bg-[#252622] text-white border-[#252622]'
-                  : 'bg-white text-[#202020] border-[#E6E3DC] hover:bg-[#F5F3EE]'
-              }`}
-            >
-              {ar.label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <label className="block text-[11px] font-medium uppercase tracking-wider text-[#6E6E68]">
+            Canvas Aspect Ratio
+          </label>
+          <span className="text-[10px] text-[#777772]">Shape · Resolution on Export</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Canvas aspect ratio">
+          {ASPECT_RATIO_PRESETS.map((ar) => {
+            const active = state.frame.aspectRatio === ar.id;
+            return (
+              <button
+                key={ar.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setCustomRatioError(null);
+                  onUpdateFrame({ aspectRatio: ar.id });
+                }}
+                className={`min-h-[46px] px-2.5 py-2 rounded-md border text-left flex items-center gap-2.5 transition-colors ${
+                  active
+                    ? 'bg-[#252622] text-white border-[#252622]'
+                    : 'bg-white text-[#202020] border-[#E6E3DC] hover:bg-[#F5F3EE]'
+                }`}
+              >
+                <span className="w-6 h-6 flex items-center justify-center shrink-0">
+                  <span
+                    aria-hidden="true"
+                    style={{ width: `${ar.previewW}px`, height: `${ar.previewH}px` }}
+                    className={`rounded-[2px] border-[1.5px] ${
+                      active ? 'border-[#8C9C7B] bg-white/10' : 'border-current opacity-65'
+                    }`}
+                  />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-mono leading-tight">{ar.code}</span>
+                  <span
+                    className={`block text-[10px] leading-tight truncate ${
+                      active ? 'text-[#D5D0C6]' : 'text-[#777772]'
+                    }`}
+                  >
+                    {ar.label}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         {state.frame.aspectRatio === 'custom' && (
-          <div className="grid grid-cols-2 gap-2 mt-2.5">
-            <input
-              type="number"
-              min={200}
-              max={4096}
-              value={state.frame.customWidth}
-              onChange={(e) =>
-                onUpdateFrame({ customWidth: Math.max(200, Number(e.target.value)) })
-              }
-              aria-label="Custom canvas width"
-              placeholder="Width"
-              className="h-10 px-3 text-xs font-mono border border-[#E6E3DC] rounded-md"
-            />
-            <input
-              type="number"
-              min={200}
-              max={4096}
-              value={state.frame.customHeight}
-              onChange={(e) =>
-                onUpdateFrame({ customHeight: Math.max(200, Number(e.target.value)) })
-              }
-              aria-label="Custom canvas height"
-              placeholder="Height"
-              className="h-10 px-3 text-xs font-mono border border-[#E6E3DC] rounded-md"
-            />
+          <div className="mt-2.5 p-2.5 rounded-md border border-[#E6E3DC] bg-[#FAF9F6] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#202020]">
+                Custom Ratio (W : H)
+              </span>
+              <button
+                type="button"
+                onClick={handleResetCustomRatio}
+                className="text-[11px] font-medium text-[#8C9C7B] hover:underline min-h-[28px] px-1.5"
+              >
+                Reset
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="custom-ratio-w" className="block text-[10px] text-[#6E6E68] mb-1">
+                  Width
+                </label>
+                <input
+                  id="custom-ratio-w"
+                  type="number"
+                  min={CUSTOM_RATIO_MIN}
+                  max={CUSTOM_RATIO_MAX}
+                  value={customWidthDraft}
+                  onChange={(e) => handleCustomRatioChange(e.target.value, customHeightDraft)}
+                  aria-label="Custom ratio width"
+                  placeholder="16"
+                  className="w-full h-10 px-2.5 text-xs font-mono border border-[#E6E3DC] rounded-md bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="custom-ratio-h" className="block text-[10px] text-[#6E6E68] mb-1">
+                  Height
+                </label>
+                <input
+                  id="custom-ratio-h"
+                  type="number"
+                  min={CUSTOM_RATIO_MIN}
+                  max={CUSTOM_RATIO_MAX}
+                  value={customHeightDraft}
+                  onChange={(e) => handleCustomRatioChange(customWidthDraft, e.target.value)}
+                  aria-label="Custom ratio height"
+                  placeholder="9"
+                  className="w-full h-10 px-2.5 text-xs font-mono border border-[#E6E3DC] rounded-md bg-white"
+                />
+              </div>
+            </div>
+            {customRatioError && (
+              <p role="alert" className="text-[11px] text-[#9E1F18]">
+                {customRatioError}
+              </p>
+            )}
           </div>
         )}
       </div>

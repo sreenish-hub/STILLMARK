@@ -38,11 +38,13 @@ export type TemplatePersonality =
 export type AspectRatioPreset =
   | 'original'
   | '1:1'
+  | '4:5'
+  | '3:4'
+  | '2:3'
+  | '9:16'
   | '3:2'
   | '4:3'
-  | '4:5'
   | '5:4'
-  | '9:16'
   | '16:9'
   | 'custom';
 
